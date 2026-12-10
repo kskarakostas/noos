@@ -15,7 +15,8 @@ window.PLAN = {
    "subjects": {
     "fysiki": {},
     "mathimatika": {},
-    "istoria": {}
+    "istoria": {},
+    "geografia": {}
    }
   },
   "tot3": {
