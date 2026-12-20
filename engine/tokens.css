@@ -39,6 +39,7 @@
   --cover-istoria:#6B3FA0;
   --cover-geografia:#0F766E;
   --fs-heading-lg:20px; --fs-label:14px; --sp-1-5:6px; --star-text:#B8860B;   /* as on main (round 4): used by the Γ΄ Ιστορία pages */
+  --chip-h:48px; --r-pill:999px; --sp-2-5:10px;   /* as on main (round 4): used by the Ε΄ Ιστορία pages of κεφ. 14 and 16 */
 
   /* type (4.2): one family, three weights */
   --font:Commissioner,system-ui,-apple-system,"Segoe UI",sans-serif;
