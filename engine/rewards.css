@@ -120,8 +120,10 @@ body.hub.hub-teach{padding-bottom:0}
 .hub-bar>i{display:block;height:100%;background:var(--star)}
 .hub-star{color:var(--star);stroke:var(--ink);stroke-width:1.5px;stroke-linejoin:round}
 
-/* «Σήμερα»: one screen, a fixed-height column (top bar 64 + panel + bottom bar 68); the notebooks give way first */
-.hub-today{height:calc(100vh - var(--bar-h) - var(--bottom-bar-h));height:calc(100dvh - var(--bar-h) - var(--bottom-bar-h) - env(safe-area-inset-bottom));overflow:hidden}
+/* «Σήμερα»: one screen, a fixed-height column (top bar 64 + panel + bottom bar 68); every section keeps its height, so a
+   screen too short for them (shorter than the fold sizes, a phone on its side) scrolls the column (relative: the tiles' words
+   for screen readers, .hub-sr, scroll with it instead of making the page longer) */
+.hub-today{height:calc(100vh - var(--bar-h) - var(--bottom-bar-h));height:calc(100dvh - var(--bar-h) - var(--bottom-bar-h) - env(safe-area-inset-bottom));position:relative;overflow:hidden auto}
 .hub-kid.today{height:100%;display:flex;flex-direction:column;gap:16px}
 .hub-card{flex:none;display:flex;flex-direction:column;gap:12px;padding:16px;background:var(--white);border:var(--outline);border-radius:var(--r-card)}
 .hub-trow{display:flex;align-items:center;gap:14px;min-width:0}
@@ -141,20 +143,26 @@ body.hub.hub-teach{padding-bottom:0}
 .hub-go{height:var(--btn-h);display:flex;align-items:center;justify-content:center;gap:8px;border-radius:var(--r-button);background:var(--btn-bg);font:var(--btn-font);text-decoration:none}
 .hub a.hub-go,.hub-go{color:var(--btn-fg)}
 .hub-go.off{opacity:.5}
-.hub-nbs{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;gap:8px}
-.hub-nbgrid{flex:1 1 168px;min-height:112px;max-height:168px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hub-nbs{flex:none;display:flex;flex-direction:column;gap:8px}
+.hub-nbgrid{height:168px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
 .hub-nb{min-width:0;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:6px;padding:10px 8px;overflow:hidden;background:var(--subj,var(--cover));border-left:var(--spine-w) solid var(--ink);border-radius:6px 12px 12px 6px;text-decoration:none}
 .hub a.hub-nb{color:var(--ink)}
 .hub-nbl{min-width:0;min-height:0;display:flex;flex-direction:column;gap:2px;padding:6px;overflow:hidden;background:var(--white);border-radius:4px;border-top:var(--label-rule);border-bottom:var(--label-rule)}
 /* P3: .hub-nbs names both the notebooks section and the subject line of a label; words break only when one is wider than
    the label (no hyphenation), the subject stays on one line, the title takes up to three lines, then an ellipsis */
 .hub-nbs{font-size:13px;font-weight:800;line-height:1.2}
-.hub-nbl>.hub-nbs{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hub-nbc{font-size:12px;font-weight:600;line-height:1.2;color:var(--mute)}
+.hub-nbl>.hub-nbs{display:block;flex:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hub-nbc{flex:none;font-size:12px;font-weight:600;line-height:1.2;color:var(--mute)}
 .hub-nbt{font-size:12px;font-weight:400;line-height:1.2;overflow-wrap:break-word;hyphens:manual;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .hub-nbr{flex:none;flex-wrap:wrap;gap:4px}
 .hub-nbr .hub-num{font-size:15px;color:var(--white)}
 .hub-nbr .hub-bar{flex:1 0 100%;height:10px;border-radius:5px;background:rgba(255,255,255,.35)}
+/* four subjects and more (data-n: their number, 6 at most; one to three keep the three columns above): one row of four or
+   five, two rows of three for six; on a phone rows of two (below) */
+.hub-nbs[data-n="4"]>.hub-nbgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.hub-nbs[data-n="5"]>.hub-nbgrid{grid-template-columns:repeat(5,minmax(0,1fr))}
+.hub-nbs[data-n="6"]>.hub-nbgrid{height:auto}
+.hub-nbs[data-n="6"] .hub-nbt{-webkit-line-clamp:1}
 /* P3 on a phone: a wider label (less cover around it, a smaller gap) so the longest words fit whole; a kid with one
    notebook gets it two columns wide, so its subject fits on one line */
 @media (max-width:559px){
@@ -162,6 +170,28 @@ body.hub.hub-teach{padding-bottom:0}
   .hub-nb{padding:10px 4px}
   .hub-nbl{padding:6px 3px}
   .hub-nbgrid>.hub-nb:only-child{grid-column:span 2}
+  .hub-nbs:is([data-n="4"],[data-n="5"],[data-n="6"])>.hub-nbgrid{height:auto;grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* four: two rows of two, the title on one line, the bar next to the number */
+  .hub-nbs[data-n="4"] .hub-nb{padding:var(--sp-2) var(--sp-1)}
+  .hub-nbs[data-n="4"] .hub-nbt{-webkit-line-clamp:1}
+  .hub-nbs[data-n="4"] .hub-nbr{flex-wrap:nowrap;gap:var(--sp-1-5)}
+  .hub-nbs[data-n="4"] .hub-nbr .hub-bar{flex:1 1 auto}
+  /* five or six: compact tiles, name and unit next to the number over its bar, no title */
+  .hub-nbs:is([data-n="5"],[data-n="6"])>.hub-nbgrid{gap:var(--sp-1-5)}
+  .hub-nbs:is([data-n="5"],[data-n="6"]) .hub-nb{min-height:var(--tap);flex-direction:row;align-items:center;gap:var(--sp-1);padding:3px var(--sp-1)}
+  .hub-nbs:is([data-n="5"],[data-n="6"]) .hub-nbl{flex:1;gap:0;padding:0 3px}
+  .hub-nbs:is([data-n="5"],[data-n="6"]) :is(.hub-nbt,.hub-nbr .hub-star){display:none}
+  .hub-nbs:is([data-n="5"],[data-n="6"]) .hub-nbr{width:48px;justify-content:center}
+  .hub-nbs:is([data-n="5"],[data-n="6"]) .hub-nbr .hub-num{font-size:var(--fs-small)}
+}
+@media (max-width:559px) and (max-height:810px){
+  .hub-nbs[data-n="4"] .hub-nbt{display:none}   /* a short phone: two rows have room for name, unit and stars */
+}
+/* the narrowest phones: «Μαθηματικά» does not fit three columns, nor two of the compact tiles */
+@media (max-width:339px){
+  .hub-nbgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .hub-nbs[data-n="3"]>.hub-nbgrid{height:auto}
+  .hub-nbs:is([data-n="5"],[data-n="6"])>.hub-nbgrid{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:379px){
   .hub-nbl>.hub-nbs{font-size:12px}

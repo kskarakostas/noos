@@ -660,7 +660,7 @@
     if (nbFit) for (const g of host.querySelectorAll('.hub-nbgrid')) nbFit.unobserve(g);
     setHTML(host,'<section class="hub-card hub-todaycard' + (q.allDone ? ' all' : '') + '" aria-labelledby="' + hid + '"><div class="hub-trow"><h2 id="' + hid + '">'
       + esc(TXT.today) + '</h2>' + trail + '</div><div class="hub-say"><p>' + esc(say) + '</p>' + mini + '</div>' + go + '</section>'
-      + '<section class="hub-nbs" aria-labelledby="' + nid + '"><h2 id="' + nid + '">' + esc(TXT.books) + '</h2><div class="hub-nbgrid">'
+      + '<section class="hub-nbs" data-n="' + Math.min(nbs.length, 6) + '" aria-labelledby="' + nid + '"><h2 id="' + nid + '">' + esc(TXT.books) + '</h2><div class="hub-nbgrid">'
       + nbs.map(notebookHTML).join('') + '</div></section>'
       + '<section class="hub-revs" aria-labelledby="' + rid + '"><h2 id="' + rid + '">' + esc(TXT.review) + '</h2>'
       + (rows || '<p class="hub-empty">' + esc(TXT.reviewNone) + '</p>') + '</section>');
