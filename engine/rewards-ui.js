@@ -269,7 +269,7 @@
   // the quest is today's. PLAN_WAIT_MS is only a safety net for a request that neither loads nor fails: the quest is then
   // built with what has arrived, and kept for the day.
   const PLAN_WAIT_MS = 3000;
-  const PLAN_FILES = [['PLAN', 'plan.js?v=2efc7b7b62'], ['NOOS_UNITS', 'units.js?v=2efc7b7b62']];
+  const PLAN_FILES = [['PLAN', 'plan.js?v=ff6ce7b900'], ['NOOS_UNITS', 'units.js?v=ff6ce7b900']];
   // planUsed, unitsUsed: what was handed to Rewards.usePlan on settling
   let planSettled = false, planAsked = false, planUsed = null, unitsUsed = null;
   const planWaiters = [];
@@ -339,10 +339,10 @@
         try { if (window.Sync.boot({ config: window.NOOS_SYNC }).status === 'off') return; } catch (e) { console.error(e); return; }
         ready();
       };
-      const sync = () => { if (window.Sync) start(true); else addScript('engine/sync.js?v=2efc7b7b62', start); };
-      if (window.NoosAuth) sync(); else addScript('engine/auth.js?v=2efc7b7b62', ok => { if (ok && window.NoosAuth) sync(); else syncDone = true; });
+      const sync = () => { if (window.Sync) start(true); else addScript('engine/sync.js?v=ff6ce7b900', start); };
+      if (window.NoosAuth) sync(); else addScript('engine/auth.js?v=ff6ce7b900', ok => { if (ok && window.NoosAuth) sync(); else syncDone = true; });
     };
-    if (typeof window.NOOS_SYNC !== 'undefined') boot(); else addScript('sync-config.js?v=2efc7b7b62', boot);
+    if (typeof window.NOOS_SYNC !== 'undefined') boot(); else addScript('sync-config.js?v=ff6ce7b900', boot);
   }
   // A chapter page: a pull that changed this page's progress reloads the engine's live store through its own watch (as for
   // a write from another tab), then the strip, countdown and guide follow. The event names identities (<childId>|<key>,

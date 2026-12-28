@@ -57,7 +57,7 @@
     chartLabel: 'Γύροι ανά ημέρα, τελευταίες 14 ημέρες',
     // invitations
     invH: 'Προσκλήσεις', invEmail: 'Email γονιού', invNote: 'Σημείωση (προαιρετικά)',
-    invEmailPh: 'π.χ. maria@example.com', invNotePh: 'π.χ. Ε2, φίλος του Άρη', invSend: 'Στείλε πρόσκληση',
+    invEmailPh: 'π.χ. john@example.com', invNotePh: 'π.χ. Ε2, φίλος του Άρη', invSend: 'Στείλε πρόσκληση',
     invEmpty: 'Καμία πρόσκληση ακόμα. Γράψε ένα email πάνω για την πρώτη.',
     invMore: n => 'Δες και τις ' + n, invLess: 'Δείξε λιγότερες',
     state: { sent: 'Στάλθηκε', accepted: 'Έγινε δεκτή', expired: 'Έληξε', revoked: 'Ανακλήθηκε', unsent: 'Δεν στάλθηκε' },

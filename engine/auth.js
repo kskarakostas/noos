@@ -19,7 +19,7 @@
   const PROFILE_KEY = 'noos_profile';
   const ACTIVE_KEY = 'noos_active';
   const ACCEPT_URL = 'https://kskarakostas.github.io/noos/accept.html';
-  const VENDOR = 'engine/vendor/supabase.js?v=2efc7b7b62';
+  const VENDOR = 'engine/vendor/supabase.js?v=ff6ce7b900';
   const HOOK_MS = 4000;   // each sign-out hook, and the server sign-out, wait at most this long
   const URL_RE = /^https:\/\/[A-Za-z0-9.-]+(:\d{1,5})?\/?$/;   // as engine/sync.js
   const KEY_RE = /^[A-Za-z0-9+/]{43}=$/;                          // 32 bytes in standard base64 (noos.content_key check)
