@@ -1,0 +1,39 @@
+/* pin.css: the keypad of engine/pin.js (mockup 06, docs/design/round4/mockups/06_pin_pad.html). Tokens only.
+   .pin         the column: the round lock badge, the prompt line, the four dots, the error line, the 3 x 4 keys, the
+                optional «Ξέχασα το PIN» link
+   .pin-on      a filled dot
+   .pin-sr      the count read out to screen readers, not shown
+   .pin-wait    check mode: the countdown of the pause; .pin-paused on .pin while the keys answer nothing
+   Keys are 2 px ink outlined buttons, --key-h high (68 px), so every target is far above 44 px. */
+
+.pin{display:flex;flex-direction:column;align-items:center;gap:var(--sp-4);width:100%;max-width:var(--keypad-w);margin:0 auto;
+  font-family:var(--font);color:var(--ink)}
+.pin-badge{display:flex;align-items:center;justify-content:center;flex:none;width:var(--pin-disc);height:var(--pin-disc);
+  box-sizing:border-box;border-radius:50%;border:var(--outline);background:var(--white);color:var(--ink)}
+.pin-prompt{margin:0;padding:0 var(--sp-1-5);font-size:var(--fs-body);font-weight:var(--fw-semi);line-height:1.35;text-align:center;
+  background:var(--paper)}
+.pin-dots{display:flex;gap:var(--pin-dot-gap)}
+.pin-dot{display:block;box-sizing:border-box;width:var(--pin-dot);height:var(--pin-dot);border-radius:50%;border:var(--outline);
+  background:var(--white)}
+.pin-dot.pin-on{background:var(--ink)}
+.pin-sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.pin-err{margin:0;align-self:stretch;padding:var(--sp-2-5) var(--sp-3);border-radius:var(--r-input);background:var(--rule-soft);
+  color:var(--rule-text);font-size:var(--fs-body-sm);font-weight:var(--fw-bold);line-height:1.35;text-align:center}
+.pin-err:empty{display:none}
+.pin-keys{align-self:stretch;display:grid;grid-template-columns:repeat(3,1fr);gap:var(--sp-3)}
+.pin-key{display:flex;align-items:center;justify-content:center;height:var(--key-h);min-width:var(--tap);margin:0;padding:0;
+  border:var(--outline);border-radius:var(--r-card);background:var(--white);color:var(--ink);
+  font:var(--fw-bold) var(--fs-display)/1 var(--font);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.pin-key:active{background:var(--cover-soft)}
+.pin-key:focus-visible,.pin-forgot:focus-visible{outline:var(--focus-w) solid var(--cover);outline-offset:var(--focus-off)}
+/* check mode (W8): the pause's countdown, and the keys while paused (aria-disabled: still focusable, answering nothing) */
+.pin-wait{margin:0;font-size:var(--fs-body-sm);font-weight:var(--fw-semi);color:var(--mute);text-align:center;background:var(--paper)}
+.pin-wait:empty{display:none}
+.pin-paused .pin-key{border-color:var(--locked);background:var(--locked-fill);color:var(--mute);cursor:not-allowed}
+.pin-paused .pin-key:active{background:var(--locked-fill)}
+.pin-forgot{min-height:var(--tap);margin:0;padding:0 var(--sp-2);border:0;background:var(--paper);color:var(--cover);
+  font:var(--fw-semi) var(--fs-body-sm)/1.35 var(--font);text-decoration:underline;cursor:pointer}
+@media (max-height:760px){
+  .pin{gap:var(--sp-3)}
+  .pin-key{height:calc(var(--key-h) - var(--sp-3))}
+}

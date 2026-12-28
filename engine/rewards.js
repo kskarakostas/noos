@@ -504,7 +504,14 @@
   // shortcut: no compression, data is a few KB; add CompressionStream if codes get unwieldy.
   const exportCode = entries => b64enc(JSON.stringify({ v: 1, at: new Date().toISOString(), data: entries }));
 
+  // Round 4 (record section 9, AD25): in family mode one code carries the whole family, {v: 2, at, data, kids}: `data` the
+  // family store and the page manifests, `kids` {childId: {track, data: {progress_*, noos_kid_*}}} in profile order. No
+  // name, no avatar. Without a family profile the code stays v1.
+  const exportCode2 = (data, kids) => b64enc(JSON.stringify({ v: 2, at: new Date().toISOString(), data, kids }));
+  const CHILD_STORE_RE = /^(progress_|noos_kid_)/;
+
   // Pure: nothing is written; the caller stores `data` only on ok. Whitespace is ignored so a wrapped paste still works.
+  // Accepts v1 ({ok, v: 1, data}) and v2 ({ok, v: 2, data, kids}); every store passes the checks of storeOk.
   function parseCode(code) {
     const fail = error => ({ ok: false, error });
     if (typeof code !== 'string') return fail(ERR.empty);
@@ -515,10 +522,19 @@
     let env;
     try { env = JSON.parse(b64dec(s)); } catch { return fail(ERR.format); }
     if (!isObj(env)) return fail(ERR.format);
-    if (getOwn(env, 'v') !== 1) return fail(ERR.version);
+    // a v2 envelope always carries `kids`; without it the version is unknown
+    const v = getOwn(env, 'v'), kids = getOwn(env, 'kids');
+    if (v !== 1 && !(v === 2 && kids !== undefined)) return fail(ERR.version);
     const data = getOwn(env, 'data');
-    if (!isObj(data) || unsafeShape(data) || !Object.keys(data).every(k => KEY_RE.test(k) && isObj(data[k]) && storeOk(k, data[k]))) return fail(ERR.data);
-    return { ok: true, data };
+    const storesOk = (d, re) => isObj(d) && !unsafeShape(d) && Object.keys(d).every(k => KEY_RE.test(k) && (!re || re.test(k)) && isObj(d[k]) && storeOk(k, d[k]));
+    if (!storesOk(data, v === 2 ? /^(noos_rows_|noos_family$)/ : null)) return fail(ERR.data);
+    if (v === 1) return { ok: true, data };   // round 3's result, unchanged
+    if (!isObj(kids) || unsafeShape(kids)) return fail(ERR.data);
+    for (const id of Object.keys(kids)) {
+      const c = kids[id];
+      if (!ID_RE.test(id) || BAD_KEYS.has(id) || !isObj(c) || !isStr(getOwn(c, 'track')) || !KID_RE.test(c.track) || !storesOk(getOwn(c, 'data'), CHILD_STORE_RE)) return fail(ERR.data);
+    }
+    return { ok: true, v, data, kids };
   }
 
   // Deep copy of JSON data; never copies a '__proto__' key.
@@ -631,6 +647,42 @@
     return { data, changed };
   }
 
+  // ---- The legacy move (round 4, record 7a, AD22): what engine/store.js migrate() writes into a scope ----
+  // Pure, never throws. `target` is the scope's store (null when it has none), `legacy` the root store of round 3 (for
+  // noos_schedule only the entry of the target child's track). With no target: a copy. Otherwise only what grows:
+  //   progress_*    the backup-import merge (mergeAll: stars never lower, `_path` by mergePath with G1 on each side)
+  //   noos_kid_*    days, badges, freezes, bosses, bonus, questsDone as mergeKid joins them; the parent's unlocked and
+  //                 testDates, the quest and the write ids stay the target's
+  //   noos_family   jarBase and jarSpent at the larger of the two; every other field the target's
+  //   noos_schedule per track and subject the target's entry when it has one, else the legacy entry
+  // So a parent setting reaches a scope only by a copy into an empty target, and a later write of an old cached page adds
+  // progress, days, badges and jar counters only. Anything else (or a value that is not a plain object): the target.
+  const KID_GROW = ['days', 'badges', 'freezes', 'bosses', 'bonus', 'questsDone'];
+  function absorbLegacy(key, target, legacy) {
+    try {
+      if (!isStr(key) || !isObj(legacy)) return isObj(target) ? clone(target) : null;
+      if (!isObj(target)) return clone(legacy);
+      if (key.startsWith('progress_')) return KEY_RE.test(key) ? mergeAll({ [key]: target }, { [key]: legacy }).data[key] : clone(target);
+      if (key.startsWith('noos_kid_')) {
+        const m = mergeKid(target, legacy), out = clone(target);
+        for (const f of KID_GROW) if (own(m, f)) out[f] = clone(m[f]);
+        return out;
+      }
+      if (key === 'noos_family') return mergeFamily(target, legacy);
+      if (key === SCHEDULE_KEY) {
+        const out = clone(target), T = isObj(getOwn(out, 'kids')) ? out.kids : (out.kids = {}), L = getOwn(legacy, 'kids');
+        if (getOwn(out, 'v') === undefined) out.v = 1;
+        for (const t of isObj(L) ? keysOf(L) : []) {
+          if (!isObj(L[t])) continue;
+          const to = isObj(getOwn(T, t)) ? T[t] : (T[t] = {});
+          for (const s of keysOf(L[t])) if (!own(to, s)) to[s] = clone(L[t][s]);
+        }
+        return out;
+      }
+      return clone(target);
+    } catch { return isObj(target) ? target : null; }
+  }
+
   // ---- Sync merge (round 2, W5): mergeAll's rules made convergent for engine/sync.js ----
   // mergeAll keeps the local side on a tie (a backup import must not move what this device holds). Between two devices that
   // sync, a local tie-break is a loop: each keeps its own value and pushes it back. syncMerge(local, remote, {base}) gives
@@ -737,35 +789,53 @@
   }
 
   // ---- Storage layer ----
+  // Round 4 (record 5.1, AD19): every access goes through the device's one accessor, engine/store.js (window.NoosStore;
+  // in Node, useStore with the required module), which routes child keys to the active child's scope and noos_family
+  // to the family scope. Without the accessor (a page that lost its script tag, and this module alone in the tests) the
+  // code below is round 3's, but only while no noos_profile exists on the device: with a family profile and no accessor
+  // nothing is read from or written to a root key (memory only) and the page says so (blockedLine).
   // Every access is wrapped. A missing or throwing storage falls back to an in-memory map: the page keeps working and
   // rewards last for the session (so a badge is not re-earned on every answer) but do not persist.
-  let store = null;
+  let store = null, ns = null;
   try { store = typeof window !== 'undefined' ? window.localStorage : null; } catch { store = null; }
+  try { ns = typeof window !== 'undefined' && window.NoosStore ? window.NoosStore : null; } catch { ns = null; }
   const memory = new Map();   // raw JSON for keys that could not be written through `store`
+  const PROFILE_KEY = 'noos_profile';
 
-  function useStorage(s) { store = s || null; memory.clear(); }
+  // The one-argument form of round 3's tests: with the accessor wired it becomes the accessor's storage (no session).
+  function useStorage(s) { store = s || null; memory.clear(); if (ns) ns.useStorage(s || null, null); }
+  function useStore(s) { ns = s || null; }
+  const family_ = () => !!ns && ns.mode() === 'family';
+  // Fallback only: a family profile on a device whose page has no accessor.
+  function blocked() {
+    if (ns || !store) return false;
+    try { return store.getItem(PROFILE_KEY) !== null; } catch { return false; }
+  }
 
   // A plain object or null; bad JSON, arrays and scalars load as null.
   function load(key) {
+    if (ns) return ns.load(key);
     let raw = null;
     if (memory.has(key)) raw = memory.get(key);
-    else if (store) { try { raw = store.getItem(key); } catch { raw = null; } }
+    else if (store && !blocked()) { try { raw = store.getItem(key); } catch { raw = null; } }
     if (typeof raw !== 'string') return null;
     try { const v = JSON.parse(raw); return isObj(v) ? v : null; } catch { return null; }
   }
 
   // True when the value reached `store`; false when it was kept in memory only (or could not be encoded).
   function save(key, obj) {
+    if (ns) return ns.save(key, obj);
     let raw;
     try { raw = JSON.stringify(obj); } catch { return false; }
-    if (store) { try { store.setItem(key, raw); memory.delete(key); return true; } catch { /* keep it in memory */ } }
+    if (store && !blocked()) { try { store.setItem(key, raw); memory.delete(key); return true; } catch { /* keep it in memory */ } }
     memory.set(key, raw);
     return false;
   }
 
   function storedKeys() {
+    if (ns) return ns.keys();
     const out = new Set(memory.keys());
-    if (store) {
+    if (store && !blocked()) {
       try { for (let i = 0; i < store.length; i++) { const k = store.key(i); if (isStr(k)) out.add(k); } } catch { /* keep what was listed */ }
     }
     return [...out];
@@ -996,9 +1066,21 @@
     return res;
   }
 
+  // The round counter of the admin's activity line (record 6.6, A3): noos_rounds {v: 1, days: {day: n}} of the routed scope
+  // (the root without a family profile), KEEP_DAYS days. Outside KEY_RE: never synced through stores, never in a backup code.
+  const ROUNDS_KEY = 'noos_rounds';
+  function countRound(now) {
+    const day = dayKey(now), r = load(ROUNDS_KEY), cutoff = addDays(day, -KEEP_DAYS), days = {};
+    const was = isObj(r) && getOwn(r, 'v') === 1 && isObj(getOwn(r, 'days')) ? r.days : {};
+    for (const d of keysOf(was)) if (validDay(d) && d >= cutoff && nonNeg(was[d])) days[d] = was[d];
+    days[day] = num(getOwn(days, day)) + 1;
+    save(ROUNDS_KEY, { v: 1, days });
+  }
+
   // A quiz or true/false round is perfect with no mistake over at least 10 questions.
   function onRoundEnd(o) {
     const { kid, score, total } = o || {}, res = result();
+    try { countRound(when(o && o.now)); } catch { /* the counter never stops a round's result */ }
     if (!kid) return res;
     const now = when(o.now), day = dayKey(now), k = kidStore(kid);
     const perfect = isNum(total) && total >= 10 && score === total;
@@ -1100,8 +1182,19 @@
     return own(per, kidKey) ? per[kidKey] : 0;
   }
 
-  // All kids' stars (the family jar).
-  const totalStars = () => starsIn(starData()).total;
+  // All kids' stars (the family jar). In family mode the sum over every child's scope (the jar is family-wide, brief 7),
+  // each read with the device's page manifests (root keys, shared by the children of a device).
+  const STAR_RE = /^(progress_|noos_kid_)/;
+  function rootManifests() {
+    const out = {};
+    for (const k of storedKeys()) if (k.startsWith('noos_rows_')) { const v = load(k); if (v) out[k] = v; }
+    return out;
+  }
+  function totalStars() {
+    if (!family_()) return starsIn(starData()).total;
+    const rows = rootManifests();
+    return ns.children().reduce((a, c) => a + starsIn(Object.assign({}, ns.scope(c.id).data(STAR_RE), rows)).total, 0);
+  }
 
   // Pure: {total, fill} of the family jar held in a data map. A map without a valid family has a jar that never started: fill 0.
   function jarFill(data) {
@@ -1130,9 +1223,14 @@
   // Null on any failure. A store that parseCode would reject is left out, so one bad record cannot sink the whole code.
   function exportAll() {
     try {
-      const data = localData();
-      for (const k of Object.keys(data)) if (unsafeShape(data[k]) || !storeOk(k, data[k])) delete data[k];
-      const code = exportCode(data);
+      const clean = d => { for (const k of Object.keys(d)) if (!KEY_RE.test(k) || unsafeShape(d[k]) || !storeOk(k, d[k])) delete d[k]; return d; };
+      let code;
+      if (family_()) {   // v2: the family scope and the root manifests, then each child's scope; never a legacy root key (D2-11)
+        const data = rootManifests(), fam = ns.familyScope().load('noos_family'), kids = {};
+        if (fam) data.noos_family = fam;
+        for (const c of ns.children()) kids[c.id] = { track: c.track, data: clean(ns.scope(c.id).data(CHILD_STORE_RE)) };
+        code = exportCode2(clean(data), kids);
+      } else code = exportCode(clean(localData()));
       const fam = family();
       fam.lastExport = dayKey(new Date());
       saveFamily(fam);
@@ -1146,7 +1244,7 @@
   // have happened later than the import, and a stamp from a device clock far ahead would outrank every later reset. The
   // capped `_reset` keeps the code's stamp as `from`, so importing the same code again finds the same reset there and
   // changes nothing (the cap does not move with the clock).
-  function mergeBackup(local, incoming, now = Date.now()) {
+  function capStamps(local, incoming, now) {
     const inc = isObj(incoming) ? { ...incoming } : {};
     for (const k of Object.keys(inc)) {
       if (!k.startsWith('progress_') || stampOf(inc[k]) === -Infinity) continue;
@@ -1155,7 +1253,10 @@
       if (resetOk(r) && r.from === at) inc[k] = { ...inc[k], [RESET]: clone(r) };
       else if (stampOf(inc[k]) > (now + RESET_SKEW_MS) * 1000) inc[k] = { ...inc[k], [RESET]: { ...inc[k][RESET], at: new Date(now).toISOString(), from: at } };
     }
-    const out = mergeAll(local, inc), fam = getOwn(out.data, 'noos_family');
+    return inc;
+  }
+  function mergeBackup(local, incoming, now = Date.now()) {
+    const out = mergeAll(local, capStamps(local, incoming, now)), fam = getOwn(out.data, 'noos_family');
     if (!isObj(fam)) return out;
     const want = Math.max(jarFill(local).fill, jarFill(incoming).fill);
     fam.jarBase = Math.max(0, starsIn(out.data).total - num(getOwn(fam, 'jarSpent')) - want);
@@ -1165,11 +1266,102 @@
     return out;
   }
 
-  // Reads only: the stores an import of `code` would change, so the parent sees the count before confirming.
+  // Anonymous import of a v2 code (record section 9): the children's stores flattened into one map by their keys (two
+  // children on one track merge into one), next to the code's family store and manifests.
+  function flatCode(parsed) {
+    const out = clone(parsed.data);
+    if (parsed.v !== 2) return out;
+    for (const id of keysOf(parsed.kids)) {
+      const d = parsed.kids[id].data;
+      for (const k of keysOf(d)) out[k] = own(out, k) ? mergeStore(k, out[k], d[k]) : clone(d[k]);
+    }
+    return out;
+  }
+
+  // The track of a page, for a v1 code's progress in family mode: the code's own manifest, then the device's, then the
+  // catalog or units.js (pageTrack, set by the page layer: trackFinder); null when none knows it.
+  let trackFinder = null;
+  function pageTrackOf(id, codeData) {
+    const m = getOwn(isObj(codeData) ? codeData : {}, 'noos_rows_' + id), dm = load('noos_rows_' + id);
+    if (isObj(m) && isStr(getOwn(m, 'kid')) && KID_RE.test(m.kid)) return m.kid;
+    if (isObj(dm) && isStr(getOwn(dm, 'kid')) && KID_RE.test(dm.kid)) return dm.kid;
+    try { const t = trackFinder ? trackFinder(id) : null; return isStr(t) && KID_RE.test(t) ? t : null; } catch { return null; }
+  }
+
+  // Family-mode import (record section 9, D11). Pure but for reads: {data: {scope: {key: value}}, changed: [identity],
+  // skipped: [{track}]}, `scope` a child id, 'family' or 'root'. Each code store goes to one device scope: a v2 code child
+  // to the device child with its id, else to the first device child on its track that no other code child took; v1 stores
+  // by the legacy mapping (noos_kid_<track>, a page's track); anything else is skipped and named. Per scope mergeAll with
+  // the reset stamps capped, then one jar step over the whole family: jarBase = max(0, all stars after - jarSpent - the
+  // fuller of the two jars).
+  function familyImport(parsed, now = Date.now()) {
+    // a v1 code holds round 3 stores: they go where the move sends those keys (NoosStore.legacyChild: after a class change
+    // too, F2), so the same child receives a store whichever way it comes back
+    const kids = ns.children(), byTrack = (t, k) => (typeof ns.legacyChild === 'function' ? ns.legacyChild(k, t) : kids.find(x => x.track === t) || null);
+    const inc = {}, skipped = [], rootIn = {}, famIn = {};
+    const put = (id, k, v) => { const m = inc[id] || (inc[id] = {}); m[k] = own(m, k) ? mergeStore(k, m[k], v) : clone(v); };
+    for (const k of keysOf(parsed.data)) {
+      if (k.startsWith('noos_rows_')) rootIn[k] = parsed.data[k];
+      else if (k === 'noos_family') famIn[k] = parsed.data[k];
+      else if (parsed.v !== 2) {
+        const t = k.startsWith('noos_kid_') ? k.slice(9) : pageTrackOf(k.slice(9), parsed.data), c = t ? byTrack(t, k) : null;
+        if (c) put(c.id, k, parsed.data[k]); else if (!skipped.some(x => x.track === (t || null))) skipped.push({ track: t || null });
+      }
+    }
+    if (parsed.v === 2) {
+      const ids = keysOf(parsed.kids), taken = new Set(), to = {};
+      for (const id of ids) if (kids.some(k => k.id === id)) { to[id] = id; taken.add(id); }
+      for (const id of ids) {
+        if (own(to, id)) continue;
+        const c = kids.find(k => k.track === parsed.kids[id].track && !taken.has(k.id));
+        if (c) { to[id] = c.id; taken.add(c.id); } else skipped.push({ track: parsed.kids[id].track });
+      }
+      for (const id of ids) if (own(to, id)) for (const k of keysOf(parsed.kids[id].data)) put(to[id], k, parsed.kids[id].data[k]);
+    }
+    const before = {}, after = {}, data = {}, changed = [];
+    const rows0 = rootManifests(), fam0 = ns.familyScope().load('noos_family');
+    const rows = mergeAll(rows0, rootIn);
+    data.root = {};
+    for (const k of rows.changed) { data.root[k] = rows.data[k]; changed.push(k); }
+    const manifestsAfter = Object.assign({}, rows0, rows.data);
+    let totalBefore = 0, totalAfter = 0;
+    for (const c of kids) {
+      const local = ns.scope(c.id).data(CHILD_STORE_RE), m = mergeAll(local, capStamps(local, inc[c.id] || {}, now));
+      before[c.id] = local; after[c.id] = Object.assign({}, local, m.data);
+      totalBefore += starsIn(Object.assign({}, local, rows0)).total;
+      totalAfter += starsIn(Object.assign({}, after[c.id], manifestsAfter)).total;
+      if (m.changed.length) data[c.id] = {};
+      for (const k of m.changed) { data[c.id][k] = m.data[k]; changed.push(c.id + '|' + k); }
+    }
+    const f = mergeAll(isObj(fam0) ? { noos_family: fam0 } : {}, famIn), fam = getOwn(f.data, 'noos_family');
+    if (isObj(fam)) {
+      const codeTotal = parsed.v === 2
+        ? keysOf(parsed.kids).reduce((a, id) => a + starsIn(Object.assign({}, parsed.kids[id].data, rootIn)).total, 0)
+        : starsIn(parsed.data).total;
+      const fill = (total, fm) => (isObj(fm) && nonNeg(getOwn(fm, 'jarBase')) ? jar(total, fm).fill : 0);
+      const want = Math.max(fill(totalBefore, fam0), fill(codeTotal, famIn.noos_family));
+      fam.jarBase = Math.max(0, totalAfter - num(getOwn(fam, 'jarSpent')) - want);
+      if (!same(fam, fam0)) { data.family = { noos_family: fam }; changed.push('noos_family'); }
+    }
+    return { data, changed, skipped };
+  }
+  function writeImport(data) {
+    let kept = true;
+    for (const id of Object.keys(data)) {
+      const view = id === 'root' ? { save } : id === 'family' ? ns.familyScope() : ns.scope(id);
+      for (const k of Object.keys(data[id])) if (!view.save(k, data[id][k])) kept = false;
+    }
+    return kept;
+  }
+
+  // Reads only: the stores an import of `code` would change, so the parent sees the count before confirming. In family
+  // mode `changed` lists identities (<childId>|<key>, or the key of a family or root store) and `skipped` the code children
+  // and v1 stores no device child takes.
   function previewImport(code) {
     const parsed = parseCode(code);
     if (!parsed.ok) return { ok: false, error: parsed.error };
-    return { ok: true, changed: mergeBackup(localData(), parsed.data).changed };
+    if (family_()) { const r = familyImport(parsed); return { ok: true, changed: r.changed, skipped: r.skipped }; }
+    return { ok: true, changed: mergeBackup(localData(), flatCode(parsed)).changed };
   }
 
   // Writes only when the code is valid, and only the keys whose merged value differs from local. A store that refuses
@@ -1177,7 +1369,11 @@
   function importCode(code) {
     const parsed = parseCode(code);
     if (!parsed.ok) return { ok: false, error: parsed.error };
-    const { data, changed } = mergeBackup(localData(), parsed.data);
+    if (family_()) {
+      const r = familyImport(parsed);
+      return writeImport(r.data) ? { ok: true, changed: r.changed, skipped: r.skipped } : { ok: false, error: ERR.write, changed: r.changed, skipped: r.skipped };
+    }
+    const { data, changed } = mergeBackup(localData(), flatCode(parsed));
     let kept = true;
     for (const k of changed) if (!save(k, data[k])) kept = false;
     return kept ? { ok: true, changed } : { ok: false, error: ERR.write };
@@ -1696,7 +1892,62 @@
     useSchedule, scheduleCurrent, kidSubjects, subjectBanner, SCHEDULE_KEY, scheduleKeyOk, scheduleCache, scheduleCached,
     unlockPage, lockPage, testDateFor,
     PATH, PATH_TOP, UNLOCK_DAYS, pathOf, mergePath, pathState, rowStep, rowsLevel, passes, openChapter, chapterOpen,
+    useStore, absorbLegacy, migrateLegacy, ROUNDS_KEY, useTracks,
   };
-  if (typeof window !== 'undefined') window.Rewards = Rewards;
+
+  // ---- Round 4: the legacy move and the device lines (record 5.1, 7a) ----
+  // The track of a page from a catalog-shaped object (window.CATALOG on the hub, window.NOOS_UNITS on a chapter page once
+  // units.js has loaded); the page layer passes the finder (useTracks), this module reads no window.
+  function catalogTrack(cat, id) {
+    const ks = isObj(cat) && Array.isArray(cat.kids) ? cat.kids : [];
+    for (const k of ks) for (const s of isObj(k) && Array.isArray(k.subjects) ? k.subjects : []) {
+      if ((isObj(s) && Array.isArray(s.pages) ? s.pages : []).some(p => isObj(p) && p.id === id)) return isStr(k.key) ? k.key : null;
+    }
+    return null;
+  }
+  function useTracks(fn) { trackFinder = typeof fn === 'function' ? fn : null; }
+  // The move of the legacy root keys into their scopes (NoosStore.migrate), with Rewards.absorbLegacy and a page's track
+  // from `over` ({pageId: track}: Engine.start passes its own page), the device manifest, then the finder. Null without
+  // the accessor or a family profile. Runs at the end of this file's load (before any reward call) and in Engine.start.
+  function migrateLegacy(over) {
+    if (!family_() || typeof ns.migrate !== 'function') return null;
+    const o = isObj(over) ? over : {};
+    return ns.migrate({ absorb: absorbLegacy, trackOf: id => (own(o, id) && isStr(o[id]) ? o[id] : pageTrackOf(id, null)) });
+  }
+
+  if (typeof window !== 'undefined') {
+    window.Rewards = Rewards;
+    useTracks(id => catalogTrack(window.CATALOG, id) || catalogTrack(window.NOOS_UNITS, id));
+    // One fixed line at the top of the page (tokens only): the accessor is missing on a family device (D2-8), or another
+    // account or mode took over this device while the page was open (R3, A17).
+    const LINES = { blocked: 'Η πρόοδος δεν αποθηκεύεται. Άνοιξε ξανά τη σελίδα.', stale: 'Άλλαξε ο λογαριασμός σε αυτή τη συσκευή. Άνοιξε ξανά τη σελίδα.' };
+    const line = which => {
+      const draw = () => {
+        if (!document.body || document.getElementById('rwStoreLine')) return;
+        const p = document.createElement('p');
+        p.id = 'rwStoreLine';
+        p.setAttribute('role', 'alert');
+        p.textContent = LINES[which];   // placed under the top bar, taps pass through it (engine/rewards.css)
+        document.body.appendChild(p);
+      };
+      try { if (typeof document === 'undefined') return; if (document.body) draw(); else document.addEventListener('DOMContentLoaded', draw); } catch (e) { /* no document */ }
+    };
+    if (ns) {
+      // F1: a family profile that appeared under a page pinned anonymous (a first sign-in, or the page's own sync writing
+      // the profile) reloads the page at once, before another answer can be given; its earlier saves went to root keys,
+      // which the move after the reload absorbs for the family that owns them. Any other change shows the line at once.
+      let reloading = false;
+      if (typeof ns.onStale === 'function') ns.onStale(why => {
+        if (why === 'appeared') { if (!reloading) { reloading = true; try { window.location.reload(); } catch (e) { line('stale'); } } }
+        else line('stale');
+      });
+      // a page restored from the back-forward cache missed the storage events of its time away
+      try { window.addEventListener('pageshow', () => { if (typeof ns.checkStale === 'function') ns.checkStale(); }); } catch (e) { /* no events */ }
+      try { migrateLegacy(); } catch (e) { console.error(e); }
+    } else if (blocked()) {
+      console.error('noos: engine/store.js missing');
+      line('blocked');
+    }
+  }
   if (typeof module !== 'undefined' && module.exports) module.exports = Rewards;
 })();

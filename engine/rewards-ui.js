@@ -54,6 +54,11 @@
     bossLocked: n =>'Το τέρας ξεκλειδώνει όταν παίξεις ακόμα ' + (n === 1 ? '1 δραστηριότητα' : n + ' δραστηριότητες') + '.',
     next: label => 'Συνέχισε: ' + label,
     planNotStarted: 'Αυτό το κεφάλαιο δεν έχει ξεκινήσει ακόμα στην τάξη.',
+    // round 4 (W7, record 10.5): the chapter page's child guard
+    guardWho: 'Ποιος παίζει;',
+    guardTrack: label => (label ? 'Αυτό το κεφάλαιο είναι της ' + label + '.' : 'Αυτό το κεφάλαιο είναι άλλης τάξης.'),
+    guardPlays: name => 'Παίζει ' + name,
+    guardHub: 'Στα τετράδια',
   };
 
   const TOAST_MS = 2500, CONFETTI_MS = 1200, STAR_MS = 800;
@@ -264,7 +269,7 @@
   // the quest is today's. PLAN_WAIT_MS is only a safety net for a request that neither loads nor fails: the quest is then
   // built with what has arrived, and kept for the day.
   const PLAN_WAIT_MS = 3000;
-  const PLAN_FILES = [['PLAN', 'plan.js?v=065a1fc125'], ['NOOS_UNITS', 'units.js?v=065a1fc125']];
+  const PLAN_FILES = [['PLAN', 'plan.js?v=2efc7b7b62'], ['NOOS_UNITS', 'units.js?v=2efc7b7b62']];
   // planUsed, unitsUsed: what was handed to Rewards.usePlan on settling
   let planSettled = false, planAsked = false, planUsed = null, unitsUsed = null;
   const planWaiters = [];
@@ -302,12 +307,17 @@
   // (window.NOOS_SYNC; null, as single copies set it, means off without a request), and only a config with a URL and a
   // key brings engine/sync.js, which loads the vendored client itself when it needs it. The hub always asks (it shows the
   // sign-in card). Every failure (404, broken file, empty config) leaves the page as it is today, silently.
-  const SYNC_AUTH = 'noos_sync_auth';   // = Sync.AUTH_KEY, the Supabase session key (tests/sync.test.js checks)
+  // Round 4 (record 6.5): engine/auth.js (window.NoosAuth, the account and the one Supabase client) is loaded before
+  // engine/sync.js when the page does not have it; the session may live in this tab only («Να με θυμάσαι» off).
+  const SYNC_AUTH = 'noos_sync_auth';   // = Sync.AUTH_KEY = NoosAuth.SESSION_KEY (tests/sync.test.js checks)
   let syncAsked = false, syncDone = false;
   const syncWaiters = [];
   const syncConfigured = c => !!c && typeof c === 'object' && typeof c.url === 'string' && c.url.trim() !== ''
     && typeof c.key === 'string' && c.key.trim() !== '';
-  function syncSession() { try { return !!localStorage.getItem(SYNC_AUTH); } catch (e) { return false; } }
+  function syncSession() {
+    for (const s of ['sessionStorage', 'localStorage']) { try { if (window[s] && window[s].getItem(SYNC_AUTH)) return true; } catch (e) { /* blocked */ } }
+    return false;
+  }
   function addScript(src, done) {
     const s = document.createElement('script');
     s.src = src;
@@ -329,18 +339,22 @@
         try { if (window.Sync.boot({ config: window.NOOS_SYNC }).status === 'off') return; } catch (e) { console.error(e); return; }
         ready();
       };
-      if (window.Sync) start(true); else addScript('engine/sync.js?v=065a1fc125', start);
+      const sync = () => { if (window.Sync) start(true); else addScript('engine/sync.js?v=2efc7b7b62', start); };
+      if (window.NoosAuth) sync(); else addScript('engine/auth.js?v=2efc7b7b62', ok => { if (ok && window.NoosAuth) sync(); else syncDone = true; });
     };
-    if (typeof window.NOOS_SYNC !== 'undefined') boot(); else addScript('sync-config.js?v=065a1fc125', boot);
+    if (typeof window.NOOS_SYNC !== 'undefined') boot(); else addScript('sync-config.js?v=2efc7b7b62', boot);
   }
-  // A chapter page: a pull that changed this page's progress reloads the engine's live store through its own storage
-  // listener (as for a write from another tab), then the strip, countdown and guide follow.
+  // A chapter page: a pull that changed this page's progress reloads the engine's live store through its own watch (as for
+  // a write from another tab), then the strip, countdown and guide follow. The event names identities (<childId>|<key>,
+  // engine/sync.js); only those of this page's child are dispatched, under the key's place in storage (NoosStore.raw).
   function syncPage(sync) {
     sync.on(ev => {
       if (!ev || ev.type !== 'pulled' || !Array.isArray(ev.changed)) return;
-      for (const k of ev.changed) {
-        if (!k.startsWith('progress_')) continue;
-        try { window.dispatchEvent(new StorageEvent('storage', { key: k, newValue: JSON.stringify(R().load(k) || {}) })); } catch (e) { console.error(e); }
+      const NS = window.NoosStore, me = NS && NS.active();
+      for (const id of ev.changed) {
+        const i = typeof id === 'string' ? id.indexOf('|') : -1, k = i < 0 ? id : id.slice(i + 1);
+        if (typeof k !== 'string' || !k.startsWith('progress_') || !NS || !me || id.slice(0, i) !== me.id) continue;
+        try { window.dispatchEvent(new StorageEvent('storage', { key: NS.raw(k), newValue: JSON.stringify(NS.load(k) || {}) })); } catch (e) { console.error(e); }
       }
       try { questStrip(); countdown(); guide(); } catch (e) { console.error(e); }
     });
@@ -1129,6 +1143,55 @@
     intro();
   }
 
+  /* ---------- round 4 (W7, record 10.5): the chapter page's child guard notice ---------- */
+  // `g` is a refusal of NoosStore.pageGuard: {ok: false, reason: 'choose' or 'track', kids: [{id, name}], label}. Drawn by
+  // Engine.start instead of the page (engine/rewards.css hides everything else): «Ποιος παίζει;» with one button per child
+  // on this page's track, or «Αυτό το κεφάλαιο είναι της <label>.» with «Παίζει <name>» per child on it, and «Στα
+  // τετράδια» (the hub, as hubHere allows). Names only: a chapter page has no catalog and no avatar files, and the label
+  // comes from the profile (my_family). Names are set as text. Nothing is written until a child is tapped: then
+  // NoosStore.setActive and a reload, so the page opens again for that child. The heading takes the focus.
+  function guard(g) {
+    if (!g || g.ok !== false || !document.body) return null;
+    const old = document.getElementById('pgGuard');
+    if (old) old.remove();
+    const choose = g.reason === 'choose';
+    const kids = (Array.isArray(g.kids) ? g.kids : []).filter(k => k && typeof k.id === 'string' && typeof k.name === 'string');
+    const title = choose ? TXT.guardWho : TXT.guardTrack(typeof g.label === 'string' && g.label.trim() ? g.label : null);
+    const host = el('section'), box = el('div', 'pg-gbox'), lab = el('div', 'pg-glab'), h = el('h1', '', title);
+    host.id = 'pgGuard';
+    host.setAttribute('aria-labelledby', 'pgGuardH');
+    h.id = 'pgGuardH'; h.tabIndex = -1;
+    const icon = (name, size) => (window.Icons && typeof Icons.svg === 'function' ? Icons.svg(name, { size }) : '');
+    const owl = el('span', 'pg-gowl');
+    owl.setAttribute('aria-hidden', 'true');
+    owl.innerHTML = icon('mascot-owl', 96);
+    lab.appendChild(h);
+    box.append(owl, lab);
+    for (const k of kids) {
+      const b = el('button', 'pg-gkid', choose ? k.name : TXT.guardPlays(k.name));
+      b.type = 'button';
+      b.dataset.child = k.id;
+      b.onclick = () => {
+        try { if (window.NoosStore) window.NoosStore.setActive(k.id); } catch (e) { console.error(e); }
+        try { location.reload(); } catch (e) { /* no location */ }
+      };
+      box.appendChild(b);
+    }
+    if (hubHere()) {
+      const a = el('a', 'pg-ghub');
+      a.href = 'index.html';
+      a.innerHTML = icon('back', 20);
+      a.appendChild(el('span', '', TXT.guardHub));
+      box.appendChild(a);
+    }
+    host.appendChild(box);
+    document.body.appendChild(host);
+    document.body.classList.add('pg-guard');
+    document.title = title;
+    try { h.focus(); } catch (e) { /* no focus */ }
+    return host;
+  }
+
   /* ---------- init: called at the end of Engine.start ---------- */
   function init() {
     if (!R()) return;
@@ -1168,6 +1231,6 @@
   }
 
   // bossLock: this page's final boss lock {unlocked, left} (lockState), for the shell's tiles and rail (engine.js Engine.shell)
-  window.RewardsUI = { TXT, celebrate, confetti, sound, soundToggle, questStrip, countdown, toast, boss, guide, init, art, artMarkup, loadSync,
+  window.RewardsUI = { TXT, celebrate, confetti, sound, soundToggle, questStrip, countdown, toast, boss, guide, init, art, artMarkup, loadSync, guard,
     bossLock: () => (R() && window.PG ? lockState() : null) };
 })();

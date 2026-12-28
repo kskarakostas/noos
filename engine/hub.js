@@ -6,6 +6,17 @@
    unit's pages. «Βραβεία»: level, sticker album and badge wall per kid, and the family jar. «Γονιός»: the parent area behind
    the 2 s hold (weekly notes, the family account, the schedule cards or editor, jar settings, test dates, backup code).
    With ?view=teacher: a teacher view instead (intro, chapter list, one grade at a time, none of the above).
+   Round 4 (W7; docs/audits/round4_architecture.md section 10): a person is a child, never a track. With a family profile
+   (engine/store.js) the hub draws the active child only (its block in each panel has the child id as data-kid; mission,
+   notebooks, «Τετράδια», «Βραβεία», the plan hint and the parent cards read and write that child's scope), the family jar
+   sums every child, the top bar holds the child's chip (two children: a menu of both; one: a plain label) and, with two
+   children and none active on this device, «Ποιος παίζει;» covers the hub (mockups 04, 05). Without a family profile
+   (no sign-in, sync off, a self-contained copy) the hub is round 3's: one block per catalog track, the track switch
+   kept in noos_who.
+   Round 4 (W8; record 3.10 to 3.14, 10.3; brief 10.6, 10.7; mockups 06, 07): with a family profile the parent area opens
+   with the parent PIN (engine/pin.js) instead of the hold, and holds child chips (whose cards are edited, without changing
+   the device's active child), «Ρυθμός» and the chosen child's cards, the family's cards, «Τα παιδιά μου» (the edit and
+   add sheets) and «Λογαριασμός» (the account card, the admin link); see the parent area section below.
    Every rule of what is shown comes from engine/rewards.js (kidSubjects, ensureQuest, questStatus, pageStars, ...) and the
    pure helpers below (subjectBlocks, reviewOrder); this file only draws it.
    Reads window.CATALOG, window.Rewards, window.PLAN, window.Icons and, when manifest.js loaded, window.NOOS_MANIFEST; holds
@@ -19,6 +30,8 @@
     // top bar
     whoNow: g => 'Αλλαγή παιδιού, τώρα ' + g,
     whoMenu: 'Ποιος παίζει;',
+    // «Ποιος παίζει;» (round 4, mockup 04)
+    pickHint: 'Πάτησε τον ήρωά σου. Αλλάζεις όποτε θέλεις από πάνω αριστερά.',
     starsChip: n => n + (n === 1 ? ' αστέρι' : ' αστέρια'),
     streakTip: n => n + (n === 1 ? ' μέρα' : ' μέρες') + ' στη σειρά με 10 ή περισσότερες απαντήσεις',
     freezeTip: 'Ένα πάγωμα κράτησε το σερί σου αυτή την εβδομάδα',
@@ -76,7 +89,7 @@
     jarSub: 'Κάθε αστέρι που κερδίζετε μπαίνει στο βάζο. Γεμίστε το μαζί!',
     jarReward: 'Η έκπληξη της οικογένειας',
     jarPrize: r => 'Ανταμοιβή: ' + r,
-    jarFull: 'Γέμισε! Πείτε στον μπαμπά!',
+    jarFull: 'Γέμισε! Πείτε το στον γονιό σας!',
     // «Γονιός»
     sound: 'Ήχοι στις σελίδες',
     planHint: names => 'Δεν έχει οριστεί ακόμα σε ποιο κεφάλαιο είναι η τάξη (' + names + '), οπότε το «Σήμερα» δείχνει το πρώτο κεφάλαιο.',
@@ -134,7 +147,8 @@
     cpClosed: t => 'Κλειδώθηκε ξανά: ' + t,
     cpNone: 'Δεν έχει οριστεί πρόγραμμα, οπότε το παιδί βλέπει όλα τα κεφάλαια. Όρισε το τρέχον κεφάλαιο για να βλέπει μόνο ό,τι κάνει τώρα η τάξη.',
     spSub: 'Σε ποιο κεφάλαιο είναι το παιδί σε κάθε μάθημα. Αποθηκεύεται στον λογαριασμό της οικογένειας και ισχύει σε κάθε συνδεδεμένη συσκευή.',
-    spInHint: 'Συνδέσου πιο πάνω με τον λογαριασμό της οικογένειας για να ορίζεις από εδώ σε ποιο κεφάλαιο είναι κάθε παιδί, σε κάθε συσκευή. Μέχρι τότε ισχύουν τα κουμπιά ξεκλειδώματος, μόνο σε αυτή τη συσκευή.',
+    // the account card is the last section of the area in family mode (W12 F8), above «Πού είναι η τάξη» otherwise
+    spInHint: fam => (fam ? 'Συνδέσου ξανά στην κάρτα «Λογαριασμός» πιο κάτω' : 'Συνδέσου πιο πάνω με τον λογαριασμό της οικογένειας') + ' για να ορίζεις από εδώ σε ποιο κεφάλαιο είναι κάθε παιδί, σε κάθε συσκευή. Μέχρι τότε ισχύουν τα κουμπιά ξεκλειδώματος, μόνο σε αυτή τη συσκευή.',
     spNone: 'Χωρίς πρόγραμμα: το παιδί βλέπει όλα τα κεφάλαια αυτού του μαθήματος.',
     spPrev: 'Προηγούμενο κεφάλαιο',
     spNext: 'Επόμενο κεφάλαιο',
@@ -161,6 +175,7 @@
     syBad: 'Λάθος email ή κωδικός. Δοκίμασε ξανά.',
     syNet: 'Δεν υπάρχει σύνδεση στο διαδίκτυο. Δοκίμασε ξανά σε λίγο.',
     syOther: 'Η σύνδεση δεν έγινε. Δοκίμασε ξανά σε λίγο.',
+    syRemoved: 'Ο λογαριασμός δεν είναι πια ενεργός. Μίλησε με τον διαχειριστή.',
     syExpired: 'Η σύνδεση έληξε. Συνδέσου ξανά για να συνεχιστεί ο συγχρονισμός.',
     syAs: e => 'Λογαριασμός: ' + e,
     sySaved: 'Όλα συγχρονίστηκαν.',
@@ -169,6 +184,62 @@
     syNoFam: 'Ο λογαριασμός δεν έχει ακόμα οικογένεια. Η πρόοδος μένει μόνο σε αυτή τη συσκευή.',
     syRetry: 'Δοκίμασε τώρα',
     syOut: 'Αποσύνδεση λογαριασμού',
+    // round 4 (W8): the parent PIN and its dialogs (mockup 06), child chips, «Τα παιδιά μου», the account card (mockup 07)
+    pPinHint: 'Με το PIN του γονιού',
+    dBack: 'Πίσω',
+    pinTitle: 'Γράψε το PIN',
+    pinPrompt: 'Τα 4 ψηφία που όρισες στη ρύθμιση.',
+    pinNewTitle: 'Νέο PIN',
+    pinNewPrompt: 'Διάλεξε 4 ψηφία που δεν ξέρουν τα παιδιά.',
+    pinSetTitle: 'Όρισε PIN γονιού',
+    pinSetIntro: 'Ο χώρος του γονιού ανοίγει πια με ένα PIN 4 ψηφίων. Γράψε πρώτα τον κωδικό του λογαριασμού σου και μετά διάλεξε το PIN.',
+    forgotTitle: 'Ξέχασα το PIN',
+    forgotIntro: 'Γράψε τον κωδικό του λογαριασμού σου. Μετά διαλέγεις νέο PIN.',
+    chPinTitle: 'Άλλαξε PIN',
+    chPinPrompt: 'Γράψε πρώτα το τωρινό PIN.',
+    pwLabel: 'Κωδικός λογαριασμού',
+    pwShow: 'Δείξε τον κωδικό',
+    pwHide: 'Κρύψε τον κωδικό',
+    pwNext: 'Συνέχεια',
+    pwEmpty: 'Γράψε τον κωδικό με τον οποίο μπαίνεις στο noos.',
+    pwWrong: 'Ο κωδικός δεν είναι σωστός. Γράψε αυτόν με τον οποίο μπαίνεις στο noos.',
+    pwSignIn: 'Η σύνδεση με τον λογαριασμό έληξε. Συνδέσου ξανά με το email και τον κωδικό σου.',
+    offline: 'Χρειάζεται σύνδεση στο διαδίκτυο. Δοκίμασε ξανά σε λίγο.',
+    other: 'Κάτι πήγε στραβά. Δοκίμασε ξανά.',
+    pinDone: 'Το PIN άλλαξε.',
+    schedFam: 'Ρυθμός: πού είναι η τάξη',
+    kTitle: 'Τα παιδιά μου',
+    kLock: 'Η τάξη είναι κλειδωμένη για τη χρονιά. Για αλλαγή, γράψε στον διαχειριστή.',
+    kClassOf: t => 'Τάξη: ' + t + ', κλειδωμένη',
+    kEdit: n => 'Άλλαξε όνομα ή ήρωα, ' + n,
+    kAdd: 'Πρόσθεσε δεύτερο παιδί',
+    kSaved: 'Αποθηκεύτηκε.',
+    kAdded: n => 'Προστέθηκε: ' + n + '.',
+    eTitle: 'Όνομα και ήρωας',
+    aTitle: 'Δεύτερο παιδί',
+    eName: 'Όνομα ή παρατσούκλι',
+    eHero: 'Διάλεξε ήρωα',
+    eClass: 'Τάξη',
+    eClassLocked: 'Η τάξη δεν αλλάζει μέσα στη χρονιά. Την αλλάζει μόνο ο διαχειριστής.',
+    aClassHint: 'Η τάξη κλειδώνει μόλις αποθηκευτεί. Αργότερα την αλλάζει μόνο ο διαχειριστής.',
+    eSave: 'Αποθήκευση',
+    aSave: 'Πρόσθεσε το παιδί',
+    nameEmpty: 'Γράψε όνομα ή παρατσούκλι, π.χ. Άρης.',
+    nameLong: n => 'Το όνομα θέλει έως 20 γράμματα. Τώρα έχει ' + n + '. Γράψε π.χ. μόνο το μικρό όνομα.',
+    trackPick: ex => 'Διάλεξε την τάξη του παιδιού' + (ex ? ', π.χ. ' + ex : '') + '.',
+    aMax: 'Η οικογένεια έχει ήδη δύο παιδιά.',
+    acTitle: 'Λογαριασμός',
+    acPw: 'Άλλαξε κωδικό',
+    acPin: 'Άλλαξε PIN',
+    acOut: 'Αποσύνδεση',
+    acAdmin: 'Σελίδα διαχειριστή',
+    cpwCur: 'Τωρινός κωδικός',
+    cpwNew: 'Νέος κωδικός',
+    cpwHint: 'Τουλάχιστον 8 χαρακτήρες.',
+    cpwShort: n => 'Ο νέος κωδικός θέλει τουλάχιστον 8 χαρακτήρες. Τώρα έχει ' + n + '.',
+    cpwWeak: 'Ο νέος κωδικός είναι πολύ απλός. Γράψε μεγαλύτερο, π.χ. τρεις λέξεις μαζί.',
+    cpwCurWrong: 'Ο τωρινός κωδικός δεν είναι σωστός. Γράψε αυτόν με τον οποίο μπαίνεις στο noos.',
+    cpwDone: 'Ο κωδικός άλλαξε.',
     bTitle: 'Αντίγραφο ασφαλείας',
     bSub: 'Ο κωδικός μεταφέρει αστέρια, παράσημα, άλμπουμ και σερί σε άλλη συσκευή.',
     bMake: 'Δημιουργία κωδικού',
@@ -183,12 +254,15 @@
     bNothing: 'Όλα είναι ήδη ενημερωμένα. Δεν χρειάζεται επαναφορά.',
     bConfirm: 'Ναι, κάνε την επαναφορά',
     bDone: n => 'Η επαναφορά έγινε: ' + (n === 1 ? 'ενημερώθηκε 1 εγγραφή.' : 'ενημερώθηκαν ' + n + ' εγγραφές.'),
+    bSkipped: (labels, orphans) => 'Δεν μεταφέρθηκαν ' + [labels.length === 1 ? 'τα στοιχεία της τάξης ' + labels[0] + ' (δεν υπάρχει παιδί σε αυτή την τάξη)'
+      : labels.length ? 'τα στοιχεία των τάξεων ' + labels.join(', ') + ' (δεν υπάρχει παιδί σε αυτές τις τάξεις)' : '',
+      orphans ? 'εγγραφές που δεν ανήκουν σε καμία τάξη' : ''].filter(Boolean).join(' και ') + '.',
     // teacher view (?view=teacher); the teach prefix keeps these apart from the parent area's t* keys (test dates)
     teachTitle: 'Για τη δασκάλα',
     teachWhat: 'Σελίδες εξάσκησης για τη μελέτη στο σπίτι. Το περιεχόμενο ακολουθεί τα επίσημα σχολικά βιβλία από το ebooks.edu.gr.',
     teachDo: 'Σε κάθε σελίδα το παιδί βρίσκει σύνοψη, κάρτες, κουίζ, «Σωστό ή Λάθος», παιχνίδια και οδηγό για τον γονιό.',
     teachCovers: 'Τι καλύπτει',
-    teachStore:'Η πρόοδος αποθηκεύεται μόνο στη συσκευή όπου παίζει το παιδί και δεν στέλνεται πουθενά. Γι’ αυτό δεν μπορείτε να δείτε από εδώ την πρόοδο των μαθητών.',
+    teachStore: 'Η πρόοδος κάθε παιδιού μένει στον λογαριασμό της οικογένειάς του ή, χωρίς λογαριασμό, στη συσκευή όπου παίζει. Από εδώ δεν φαίνεται η πρόοδος των μαθητών.',
     teachShared: 'Σε κοινόχρηστο ή σχολικό υπολογιστή, στη σύνδεση βγάλτε το τικ από το «Να με θυμάσαι σε αυτή τη συσκευή».',
     teachPick: 'Τάξη',
     teachExit: 'Έξοδος από προβολή δασκάλας',
@@ -204,7 +278,28 @@
   const own = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
   const R = () => window.Rewards || null;
   const UI = () => window.RewardsUI || null;
-  const kidsOf = () => (window.CATALOG && Array.isArray(window.CATALOG.kids) ? window.CATALOG.kids : []);
+  // Round 4 (W7, record 10): children and tracks. A view is what one block of a panel draws: a catalog track entry (its
+  // `key` is the track: every Rewards call takes it), and in family mode also `bid` (the block id, the child id) and
+  // `child` ({id, name, avatar, track} from NoosStore). Anonymous: every catalog track, as round 3. Family: the active
+  // child only (none while «Ποιος παίζει;» waits for a choice); its reads and writes run in its scope (inKid).
+  const NSt = () => window.NoosStore || null;
+  const famMode = () => { const s = NSt(); return !!s && s.mode() === 'family'; };
+  // Another account or mode took this device while the hub was open (engine/store.js stale(); engine/rewards.js shows the
+  // reload line): the hub draws and writes nothing more.
+  const staleNow = () => { const s = NSt(); return !!s && typeof s.stale === 'function' && s.stale(); };
+  const catKids = () => (window.CATALOG && Array.isArray(window.CATALOG.kids) ? window.CATALOG.kids : []);
+  const viewOf = ch => { const k = ch && catKids().find(x => x.key === ch.track); return k ? Object.assign({}, k, { bid: ch.id, child: ch }) : null; };
+  const activeView = () => (famMode() ? viewOf(NSt().active()) : null);
+  const kidsOf = () => { if (!famMode()) return catKids(); const v = activeView(); return v ? [v] : []; };
+  const bidOf = k => String(k.bid || k.key);
+  const nameOf = k => String(k.child ? k.child.name : k.grade || k.key);
+  // A view's reads and writes in its child's scope (the routed scope is that child already; withChild makes it explicit).
+  const inKid = (k, fn) => (k && k.child && famMode() ? NSt().withChild(k.child.id, fn) : fn());
+  // A child's class in words: the profile's label (my_family), else the catalog's grade.
+  const trackName = t => { const s = NSt(), l = s && famMode() ? s.trackLabel(t) : null, k = catKids().find(x => x.key === t); return String(l || (k && k.grade) || t); };
+  // The avatar of a child, only through the Avatar component (engine/avatar.js); its initial on a disc without it.
+  const avatar = (ch, size) => (window.Avatar && typeof window.Avatar.html === 'function' ? window.Avatar.html(ch.avatar, { size, name: ch.name })
+    : '<span class="hub-av" aria-hidden="true">' + esc(Array.from(String(ch.name).trim())[0] || '') + '</span>');
   const subsOf = k => (k && Array.isArray(k.subjects) ? k.subjects : []);
   const pagesOf = k => subsOf(k).flatMap(s => (Array.isArray(s.pages) ? s.pages : []).map(p => ({ p, s })));
   const fmtDay = d => { const [y, m, dd] = String(d).split('-'); return Number(dd) + '/' + Number(m) + '/' + y; };
@@ -341,13 +436,29 @@
       b.addEventListener('click', () => selectTab(t, false));
       b.addEventListener('keydown', tabKey);
     }
-    const parts = { today: 'today', books: 'books', awards: 'awards' };
-    for (const [t, cls] of Object.entries(parts)) {
+    const aw = panelEl('awards');
+    if (aw) {
+      const j = mk('section', 'hub-card hub-jarc'); j.id = 'rwJar'; j.dataset.block = 'jar'; aw.appendChild(j);
+      aw.addEventListener('click', moreClick);
+    }
+    if (!famMode()) blocks(catKids());   // round 3: a block per catalog track from the start
+    document.addEventListener('pointerdown', e => { const m = document.getElementById('hubWhoMenu'); if (m && !m.hidden && !e.target.closest('#hubWho')) whoMenu(false); });
+    // Tab out of the open list closes it (a focus that goes nowhere, as a tap on the page in Safari, is the pointerdown's)
+    const wh = document.getElementById('hubWho');
+    if (wh) wh.addEventListener('focusout', e => { if (e.relatedTarget && !wh.contains(e.relatedTarget)) whoMenu(false); });
+  }
+  // One block per view in «Σήμερα», «Τετράδια» and «Βραβεία», made when first needed (a family's children one by one, as
+  // each becomes active), in the order made, before the family jar.
+  const PARTS = { today: 'today', books: 'books', awards: 'awards' };
+  function blocks(list) {
+    for (const [t, cls] of Object.entries(PARTS)) {
       const p = panelEl(t);
       if (!p) continue;
-      for (const k of kidsOf()) {
+      for (const k of list) {
+        const id = bidOf(k);
+        if ([...p.querySelectorAll('.hub-kid[data-kid]')].some(e => e.dataset.kid === id)) continue;
         const d = mk('div', 'hub-kid ' + cls);
-        d.dataset.kid = String(k.key);
+        d.dataset.kid = id;
         if (t === 'awards') {
           const lvl = mk('section', 'hub-lvl'), al = mk('div', 'hub-album'), bw = mk('div', 'hub-badges');
           lvl.dataset.rw = 'lvl'; lvl.dataset.block = 'level';
@@ -355,14 +466,10 @@
           bw.dataset.rw = 'badges'; bw.dataset.block = 'badges';
           d.append(lvl, al, bw);
         }
-        p.appendChild(d);
-      }
-      if (t === 'awards') {
-        const j = mk('section', 'hub-card hub-jarc'); j.id = 'rwJar'; j.dataset.block = 'jar'; p.appendChild(j);
-        p.addEventListener('click', moreClick);
+        const jar = t === 'awards' ? document.getElementById('rwJar') : null;
+        if (jar && jar.parentElement === p) p.insertBefore(d, jar); else p.appendChild(d);
       }
     }
-    document.addEventListener('pointerdown', e => { const m = document.getElementById('hubWhoMenu'); if (m && !m.hidden && !e.target.closest('#hubWho')) whoMenu(false); });
   }
   // Tab keys: arrows move and select (left/right on the bottom bar, up/down on the rail; both work everywhere), Home, End.
   function tabKey(e) {
@@ -386,71 +493,168 @@
     if (main) main.dataset.tab = t;
     if (focus && tabEl(t)) tabEl(t).focus();
     if (was !== t) { try { window.scrollTo(0, 0); } catch (e) { /* no layout */ } }
-    if (was === 'parent' && t !== 'parent' && pState.open) { pState.open = false; planMsgs.clear(); planLines.clear(); render(); }
+    if (was === 'parent' && t !== 'parent' && pState.open) { pState.open = false; pChild = null; planMsgs.clear(); planLines.clear(); render(); }
+    // «Για τον γονιό» of «Ποιος παίζει;» showed «Γονιός» with no child chosen: any other tab brings the question back
+    if (t !== 'parent' && pPeek) { pPeek = false; render(); }
   }
 
-  /* ---------- who is playing: the child switch in the top bar, the choice kept on this device ---------- */
-  // Never a noos_kid_* key: rewards.js KEY_RE treats those as a kid's reward store in backup and merge.
+  /* ---------- who is playing: the child chip in the top bar, «Ποιος παίζει;», the choice kept on this device ---------- */
+  // Anonymous (round 3): the shown track in noos_who (never a noos_kid_* key: rewards.js KEY_RE treats those as a kid's
+  // reward store in backup and merge). Family (round 4): the active child, noos_active, kept by engine/store.js.
   const WHO_KEY = 'noos_who';
   const sGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
   const sSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* blocked storage: the choice lasts for this page only */ } };
   const sDel = k => { try { localStorage.removeItem(k); } catch (e) { /* nothing stored */ } };
   let who = sGet(WHO_KEY);   // in memory too, so the choice holds for this page when storage is blocked
-  // The kid shown: the stored choice while it is a catalog kid, else the first kid.
-  const curKid = () => { const keys = kidsOf().map(k => k.key); return keys.includes(who) ? who : keys.length ? keys[0] : null; };
+  let pPeek = false;         // «Για τον γονιό» was tapped on «Ποιος παίζει;»: «Γονιός» shows with no child chosen
+  // The view shown: family, the active child's (null while none is chosen); anonymous, the stored track while it is a
+  // catalog track, else the first.
+  function curView() {
+    if (famMode()) return activeView();
+    const ks = catKids();
+    return ks.find(k => k.key === who) || ks[0] || null;
+  }
+  // Family mode: the routing child again at each render (another tab may have chosen). engine/store.js keeps a stored
+  // child, takes the first child when noos_active names none of the family's (and stores it), and the only child when the
+  // family has one; with two children and none chosen on this device there is none: «Ποιος παίζει;» asks.
+  function pinActive() { if (famMode()) NSt().repin(); }
+  const pickDue = () => famMode() && !staleNow() && !NSt().active() && NSt().children().length > 1;
   const initial = k => String(k.grade || k.key).trim().split(/\s+/)[0];
+  // The switch's entries {id, face, name, sub}: the family's children, or the catalog tracks (anonymous, as round 3).
+  function whoList() {
+    if (famMode()) return NSt().children().map(ch => ({ id: ch.id, face: avatar(ch, 'sm'), name: ch.name, sub: trackName(ch.track) }));
+    return catKids().map(k => ({ id: String(k.key), face: '<span class="hub-av" aria-hidden="true">' + esc(initial(k)) + '</span>', name: String(k.grade || k.key), sub: '' }));
+  }
   function whoMenu(open) {
     const b = document.getElementById('hubWhoBtn'), m = document.getElementById('hubWhoMenu');
     if (!b || !m) return;
     m.hidden = !open;
     b.setAttribute('aria-expanded', String(open));
   }
-  function choose(key) {
-    who = key;
-    sSet(WHO_KEY, key);
+  function whoOpen() {
+    const m = document.getElementById('hubWhoMenu');
+    whoMenu(true);
+    const on = m && (m.querySelector('[aria-pressed="true"]') || m.querySelector('button'));
+    if (on) on.focus();
+  }
+  // Family: the chosen child becomes active (engine/store.js writes noos_active and moves this page's pin), then everything
+  // renders at once for that child. Anonymous: the track, as round 3.
+  function choose(id) {
+    if (famMode()) { if (!NSt().setActive(id)) return; pPeek = false; }
+    else { who = id; sSet(WHO_KEY, id); }
     whoMenu(false);
     render();
     const b = document.getElementById('hubWhoBtn');
     if (b) b.focus();
   }
-  // One kid in the catalog: a plain label, no switch. Two or more: a button that opens the list of kids.
-  function whoView(kid) {
-    const host = document.getElementById('hubWho'), kids = kidsOf();
+  // In the open list: Escape closes it (focus back on the chip), arrows, Home and End move between the entries.
+  function menuKey(e) {
+    const b = document.getElementById('hubWhoBtn'), m = document.getElementById('hubWhoMenu');
+    if (!b || !m) return;
+    if (e.key === 'Escape') { e.preventDefault(); whoMenu(false); b.focus(); return; }
+    const os = [...m.querySelectorAll('button[data-kid]')], n = os.length, i = os.indexOf(document.activeElement);
+    const to = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: n - 1 }[e.key];
+    if (to === undefined || !n) return;
+    e.preventDefault();
+    os[(to + n) % n].focus();
+  }
+  // The top bar's child. One entry (one child, or one catalog track): a plain label. Two: a chip that opens the list
+  // (mockup 05). A family with no child chosen yet (only after «Για τον γονιό» of «Ποιος παίζει;»): a button back to it.
+  function whoView(v) {
+    const host = document.getElementById('hubWho');
     if (!host) return;
-    const k = kids.find(x => x.key === kid);
-    if (!k) { host.textContent = ''; return; }
-    const face = '<span class="hub-av" aria-hidden="true">' + esc(initial(k)) + '</span><span class="hub-whot">' + esc(k.grade || k.key) + '</span>';
-    if (kids.length < 2) { setHTML(host, '<div class="hub-whob single">' + face + '</div>'); return; }
+    const fam = famMode(), list = whoList(), sig = JSON.stringify([fam, !!v, list]);
+    if (!v) {
+      if (host.dataset.sig === sig) return;
+      host.textContent = ''; host.dataset.sig = sig; htmlSet.delete(host);
+      if (fam && list.length > 1) {
+        const ask = mk('button', 'hub-whob hub-whoask');
+        ask.type = 'button'; ask.id = 'hubWhoAsk';
+        ask.innerHTML = '<span class="hub-whot">' + esc(TXT.whoMenu) + '</span>';
+        ask.onclick = () => selectTab('today', false);   // leaves «Γονιός»: the question comes back
+        host.appendChild(ask);
+      }
+      return;
+    }
+    const me = list.find(x => x.id === bidOf(v)) || { face: '', name: nameOf(v) };
+    const face = me.face + '<span class="hub-whot">' + esc(me.name) + '</span>';
+    if (list.length < 2) { host.dataset.sig = ''; setHTML(host, '<div class="hub-whob single' + (fam ? ' fam' : '') + '">' + face + '</div>'); return; }
     let b = document.getElementById('hubWhoBtn');
-    if (!b) {
-      host.textContent = '';
-      b = mk('button', 'hub-whob');
+    if (!b || host.dataset.sig !== sig) {
+      host.textContent = ''; host.dataset.sig = sig; htmlSet.delete(host);
+      b = mk('button', 'hub-whob' + (fam ? ' fam' : ''));
       b.type = 'button'; b.id = 'hubWhoBtn';
       b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'hubWhoMenu');
-      b.onclick = () => { const m = document.getElementById('hubWhoMenu'); whoMenu(!!m && m.hidden); if (m && !m.hidden) { const on = m.querySelector('[aria-pressed="true"]') || m.querySelector('button'); if (on) on.focus(); } };
-      const m = mk('div', 'hub-whomenu');
+      b.onclick = () => { const m = document.getElementById('hubWhoMenu'); if (m && m.hidden) whoOpen(); else whoMenu(false); };
+      const m = mk('div', 'hub-whomenu' + (fam ? ' fam' : ''));
       m.id = 'hubWhoMenu'; m.hidden = true;
       m.setAttribute('role', 'group'); m.setAttribute('aria-label', TXT.whoMenu);
-      for (const x of kids) {
+      if (fam) { const h = mk('p', 'hub-whoh', TXT.whoMenu); h.setAttribute('aria-hidden', 'true'); m.appendChild(h); }
+      for (const x of list) {
         const o = mk('button', 'hub-whoo');
-        o.type = 'button'; o.dataset.kid = String(x.key);
-        o.innerHTML = '<span class="hub-av" aria-hidden="true">' + esc(initial(x)) + '</span><span>' + esc(x.grade || x.key) + '</span>' + ico('tick', { size: 20, cls: 'hub-whotick' });
-        o.onclick = () => choose(x.key);
+        o.type = 'button'; o.dataset.kid = x.id;
+        o.innerHTML = x.face + (x.sub ? '<span class="hub-whon"><b>' + esc(x.name) + '</b><small>' + esc(x.sub) + '</small></span>' : '<span>' + esc(x.name) + '</span>')
+          + ico('tick', { size: 20, cls: 'hub-whotick' });
+        o.onclick = () => choose(x.id);
         m.appendChild(o);
       }
-      m.addEventListener('keydown', e => { if (e.key === 'Escape') { whoMenu(false); b.focus(); } });
-      b.addEventListener('keydown', e => { if (e.key === 'Escape') whoMenu(false); });
+      m.addEventListener('keydown', menuKey);
+      b.addEventListener('keydown', e => {
+        if (e.key === 'Escape') whoMenu(false);
+        else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); whoOpen(); }
+      });
       host.append(b, m);
     }
     const html = face + ico('chevron-down', { size: 16, cls: 'hub-whov' });
     if (htmlSet.get(b) !== html) { b.innerHTML = html; htmlSet.set(b, html); }
-    b.setAttribute('aria-label', TXT.whoNow(String(k.grade || k.key)));
-    document.querySelectorAll('#hubWhoMenu button[data-kid]').forEach(o => o.setAttribute('aria-pressed', String(o.dataset.kid === kid)));
+    b.setAttribute('aria-label', TXT.whoNow(me.name));
+    document.querySelectorAll('#hubWhoMenu button[data-kid]').forEach(o => o.setAttribute('aria-pressed', String(o.dataset.kid === bidOf(v))));
   }
-  // The streak (with the week's freeze in its label) and the kid's stars.
+  // «Ποιος παίζει;» (mockup 04): the owl, the label, one large card per child (avatar, name, class), the hint, and «Για τον
+  // γονιό», which opens «Γονιός» with its parent entry (the 2 s hold; W8 puts the PIN in front of it). It covers the hub
+  // (rewards.css), takes the focus on its heading when it appears and gives the page its title while shown.
+  let pickOn = false, pickTitle = null;
+  function pickHTML(kids) {
+    return '<div class="hub-pickin"><span class="hub-pickowl" aria-hidden="true">' + ico('mascot-owl', { size: 128 }) + '</span>'
+      + '<div class="hub-picklab"><h1 id="hubPickH" tabindex="-1">' + esc(TXT.whoMenu) + '</h1></div><div class="hub-pickkids">'
+      + kids.map(ch => '<button type="button" class="hub-pickkid" data-child="' + esc(ch.id) + '">' + avatar(ch, 'lg')
+        + '<span class="hub-pickn">' + esc(ch.name) + '</span><span class="hub-pickg">' + esc(trackName(ch.track)) + '</span></button>').join('')
+      + '</div><p class="hub-pickhint">' + esc(TXT.pickHint) + '</p><button type="button" class="hub-pickpar" data-parent="1">'
+      + ico('lock', { size: 18 }) + '<span>' + esc(TXT.pGate) + '</span></button></div>';
+  }
+  function pickClick(e) {
+    const t = e.target && e.target.closest ? e.target.closest('button') : null;
+    if (!t) return;
+    if (t.dataset.child) { choose(t.dataset.child); return; }
+    if (!t.dataset.parent) return;
+    // round 4 (W8): the PIN in front of «Για τον γονιό» (over the question; cancelled, the focus goes back to this button);
+    // the right PIN opens «Γονιός» with the parent area open, no child chosen for the hub
+    pinGate(() => { pPeek = true; selectTab('parent', false); });
+  }
+  function pickView(on) {
+    let host = document.getElementById('hubPick');
+    if (!host && !on) return;
+    if (!host) {
+      host = mk('section', 'hub-pick');
+      host.id = 'hubPick'; host.hidden = true;
+      host.setAttribute('aria-labelledby', 'hubPickH');
+      host.addEventListener('click', pickClick);
+      document.body.appendChild(host);
+    }
+    if (on) setHTML(host, pickHTML(NSt().children()));
+    const was = pickOn;
+    pickOn = on;
+    host.hidden = !on;
+    document.body.classList.toggle('hub-pickon', on);
+    if (on === was) return;
+    if (on) { pickTitle = document.title; document.title = TXT.whoMenu; const h = document.getElementById('hubPickH'); if (h) h.focus(); }
+    else if (pickTitle !== null) { document.title = pickTitle; pickTitle = null; }
+  }
+  // The streak (with the week's freeze in its label) and the kid's stars; nothing while no child is shown.
   function chips(c, kid) {
     const host = document.getElementById('hubChips');
-    if (!host || !kid) return;
+    if (!host) return;
+    if (!kid) { setHTML(host, ''); return; }
     const rw = c.rw, ks = rw.kidStore(kid), st = rw.streak(ks, c.day), froze = own(ks.freezes, rw.isoWeek(c.day)), stars = rw.kidStars(kid);
     const tip = TXT.streakTip(st.count) + (froze ? '. ' + TXT.freezeTip : '');
     setHTML(host, '<span class="hub-chip hub-streak' + (st.count ? '' : ' zero') + (froze ? ' froze' : '') + '" role="img" aria-label="' + esc(tip) + '" title="' + esc(tip) + '">'
@@ -627,7 +831,7 @@
       + ico('chevron-right', { size: 20, cls: 'hub-chev' }) + '</a>';
   }
   function todayView(k, c, ps, score) {
-    const host = document.querySelector('#panelToday .hub-kid[data-kid="' + k.key + '"]');
+    const host = document.querySelector('#panelToday .hub-kid[data-kid="' + bidOf(k) + '"]');
     if (!host) return;
     const q = questModel(k, c, ps), nbs = notebooks(k, c, ps, score), n = q.items.length;
     const next = q.items.find(it => !it.done) || null;
@@ -655,7 +859,7 @@
     }
     const go = goLink ? '<a class="hub-go" href="' + esc(goLink) + '">' + ico('play', { size: 20 }) + '<span>' + esc(TXT.go) + '</span></a>'
       : '<span class="hub-go off" aria-disabled="true">' + ico('play', { size: 20 }) + '<span>' + esc(TXT.go) + '</span></span>';
-    const hid = 'hubTodayH_' + k.key, nid = 'hubBooksH_' + k.key, rid = 'hubRevH_' + k.key;
+    const hid = 'hubTodayH_' + bidOf(k), nid = 'hubBooksH_' + bidOf(k), rid = 'hubRevH_' + bidOf(k);
     const rows = reviewRow(k, c, ps, score) + testRow(k, c, ps);
     if (nbFit) for (const g of host.querySelectorAll('.hub-nbgrid')) nbFit.unobserve(g);
     setHTML(host,'<section class="hub-card hub-todaycard' + (q.allDone ? ' all' : '') + '" aria-labelledby="' + hid + '"><div class="hub-trow"><h2 id="' + hid + '">'
@@ -709,7 +913,7 @@
     }).join('');
   }
   function booksView(k, c, ps) {
-    const host = document.querySelector('#panelBooks .hub-kid[data-kid="' + k.key + '"]');
+    const host = document.querySelector('#panelBooks .hub-kid[data-kid="' + bidOf(k) + '"]');
     if (host) setHTML(host, booksHTML(k, c, ps));
   }
 
@@ -750,7 +954,7 @@
     const host = sec.querySelector('[data-rw="lvl"]');
     if (!host) return;
     const rw = c.rw, stars = rw.kidStars(k.key), lv = rw.level(stars), ks = rw.kidStore(k.key);
-    const froze = own(ks.freezes, rw.isoWeek(c.day)), up = rw.level(lv.next), hid = 'hubLvlH_' + k.key;
+    const froze = own(ks.freezes, rw.isoWeek(c.day)), up = rw.level(lv.next), hid = 'hubLvlH_' + bidOf(k);
     host.setAttribute('aria-labelledby', hid);
     setHTML(host, '<h2 id="' + esc(hid) + '">' + ico('star', { size: 22, cls: 'hub-star' }) + '<span>' + esc(TXT.level) + '</span></h2>'
       + '<div class="hub-lvrow"><span class="hub-lvno" aria-hidden="true">' + esc(lv.idx + 1) + '</span><span class="hub-lvt"><b class="hub-lvn">'
@@ -794,7 +998,7 @@
   function album(sec, k, c) {
     const host = sec.querySelector('[data-rw="album"]');
     if (!host) return;
-    const a = albumModel(k, c), open = awOpen.has('album:' + k.key), hid = 'hubAlbumH_' + k.key, gid = 'hubAw_album_' + k.key;
+    const a = albumModel(k, c), open = awOpen.has('album:' + bidOf(k)), hid = 'hubAlbumH_' + bidOf(k), gid = 'hubAw_album_' + bidOf(k);
     let body;
     if (open) {
       body = '<div class="hub-apgs" id="' + esc(gid) + '">' + a.pages.map(pg => '<section class="hub-apg" style="--subj:' + esc(pg.cover) + '">'
@@ -812,7 +1016,7 @@
     setHTML(host, '<section class="hub-card hub-aw" aria-labelledby="' + esc(hid) + '"><div class="hub-awh"><h2 id="' + esc(hid) + '">' + ico('notebook', { size: 22 })
       + '<span>' + esc(TXT.album) + '</span></h2>' + aRatio(a.got, a.all, a.all ? a.got / a.all : 0, TXT.albumAria(a.got, a.all)) + '</div>'
       + '<p class="hub-awnote">' + esc(TXT.albumHow) + '</p>' + (a.got ? '' : emptyHTML(TXT.albumEmpty)) + body
-      + (more ? moreHTML('album', k.key, open, TXT.albumAll(a.all)) : '') + '</section>');
+      + (more ? moreHTML('album', bidOf(k), open, TXT.albumAll(a.all)) : '') + '</section>');
   }
 
   // The badge wall as data (for tests): every badge of Rewards.BADGES, the earned ones first, each group in table order.
@@ -838,13 +1042,13 @@
   function badges(sec, k, c) {
     const host = sec.querySelector('[data-rw="badges"]');
     if (!host) return;
-    const m = badgeModel(c.rw, c.rw.kidStore(k.key).badges), open = awOpen.has('badges:' + k.key), hid = 'hubBadgesH_' + k.key;
+    const m = badgeModel(c.rw, c.rw.kidStore(k.key).badges), open = awOpen.has('badges:' + bidOf(k)), hid = 'hubBadgesH_' + bidOf(k);
     const shown = open ? m.list : m.list.slice(0, 6);
     setHTML(host, '<section class="hub-card hub-aw" aria-labelledby="' + esc(hid) + '"><div class="hub-awh"><h2 id="' + esc(hid) + '">' + ico('trophy', { size: 22 })
       + '<span>' + esc(TXT.badges) + '</span></h2>' + aRatio(m.got, m.all, m.all ? m.got / m.all : 0, TXT.badgesAria(m.got, m.all)) + '</div>'
       + (m.got ? '' : emptyHTML(TXT.badgesEmpty))
-      + '<ul class="hub-grid hub-bdgs' + (open ? '' : ' hub-prev') + '" id="hubAw_badges_' + esc(k.key) + '">' + shown.map(badgeHTML).join('') + '</ul>'
-      + (m.all > 4 ? moreHTML('badges', k.key, open, TXT.badgesAll(m.all)) : '') + '</section>');
+      + '<ul class="hub-grid hub-bdgs' + (open ? '' : ' hub-prev') + '" id="hubAw_badges_' + esc(bidOf(k)) + '">' + shown.map(badgeHTML).join('') + '</ul>'
+      + (m.all > 4 ? moreHTML('badges', bidOf(k), open, TXT.badgesAll(m.all)) : '') + '</section>');
   }
 
   /* family jar: one for the family, after the kid blocks of «Βραβεία»: the jar drawn with its fill, the ratio, the goal's
@@ -865,11 +1069,19 @@
       + (j.full ? '<p class="hub-jarfull" role="status">' + esc(TXT.jarFull) + '</p>' : '') + '</div>');
     // R20: celebrate once per jar; jarCelebrated holds the jarSpent value of the jar already celebrated.
     if (j.full && fam.jarCelebrated !== fam.jarSpent) {
-      const helpers = kidsOf().map(k => k.key).filter(key => rw.kidStarsSince(key, fam.launch) > 0);   // stars since launch only
-      const got = rw.onJarFull(helpers);   // before marking the jar celebrated: a throw here leaves it to the next render
+      // Every child of the family (round 4: not only the one shown), each in its own scope; two children on one track are
+      // two helpers. Stars since launch only. Before marking the jar celebrated: a throw here leaves it to the next render.
+      let found = [];
+      if (famMode()) {
+        const S = NSt(), helpers = S.children().filter(ch => S.withChild(ch.id, () => rw.kidStarsSince(ch.track, fam.launch)) > 0);
+        for (const ch of helpers) { const got = S.withChild(ch.id, () => rw.onJarFull([ch.track])) || {}; for (const key of Object.keys(got)) found = found.concat(got[key]); }
+      } else {
+        const got = rw.onJarFull(catKids().map(k => k.key).filter(key => rw.kidStarsSince(key, fam.launch) > 0));
+        for (const key of Object.keys(got)) found = found.concat(got[key]);
+      }
       fam.jarCelebrated = fam.jarSpent;
       rw.saveFamily(fam);
-      const ids = [...new Set(Object.keys(got).reduce((a, key) => a.concat(got[key]), []))];   // one toast per badge, not per kid
+      const ids = [...new Set(found)];   // one toast per badge, not per kid
       const ui = UI();
       if (ui) {
         ui.toast(TXT.jarFull);
@@ -880,7 +1092,7 @@
   }
 
   function awardsView(k, c) {
-    const sec = document.querySelector('#panelAwards .hub-kid[data-kid="' + k.key + '"]');
+    const sec = document.querySelector('#panelAwards .hub-kid[data-kid="' + bidOf(k) + '"]');
     if (!sec) return;
     step(() => levelView(sec, k, c));
     step(() => album(sec, k, c));
@@ -896,9 +1108,9 @@
     const b = ui.soundToggle(host, { icon: true });   // the sound-on and sound-off icons, no emoji (W8)
     if (!b) lab.remove(); else host.hidden = false;
   }
-  // The kid's subjects without a schedule, named above the gate while the parent area is closed.
-  function planHintView(c, kid) {
-    const p = document.getElementById('hubPlanHint'), k = kidsOf().find(x => x.key === kid);
+  // The shown kid's subjects without a schedule, named above the gate while the parent area is closed.
+  function planHintView(c, k) {
+    const p = document.getElementById('hubPlanHint');
     if (!p) return;
     const ks = k ? c.rw.kidStore(k.key) : null, ps = k ? c.rw.kidSubjects(window.CATALOG, window.PLAN, k.key, ks && ks.unlocked) : null;
     const names = k ? subsOf(k).filter(s => { const e = entryOf(ps, s); return !(e && e.active); }).map(s => String(s.name || s.key)) : [];
@@ -907,7 +1119,8 @@
     p.hidden = !text;
   }
 
-  /* ---------- parent area: a 2 s hold gate (light, not security), weekly notes, jar settings, test dates, backup ---------- */
+  /* ---------- parent area: a 2 s hold gate (light, not security; round 4: the PIN with a family profile), weekly notes,
+     jar settings, test dates, backup ---------- */
   const HOLD_MS = 2000, ARM_MS = 5000, GOAL_MIN = 5, GOAL_MAX = 500, REWARD_MAX = 60;
   const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
   const pState = { open: false };
@@ -964,11 +1177,432 @@
     host.append(b, hint);
   }
 
+  /* ---------- round 4 (W8): the parent PIN, the dialogs, the child the parent area edits ----------
+     With a family profile the parent area opens with the 4-digit PIN (record 3.11 to 3.13, AD33; mockup 06), checked on
+     the device by engine/pin.js (window.NoosPin, check mode: failures and the 60 s pause in noos_pin_fail). «Ξέχασα το PIN»
+     asks for the account password (NoosAuth.checkPassword: a second client, the device's session untouched), then a new
+     PIN entered twice, hashed by NoosPin.hash and saved by NoosAuth.setPin, which refreshes the profile (the PIN reaches
+     the family's other devices with their next my_family). A family without a PIN (the existing family after the
+     conversion) sets one first, behind the account password. Without a family profile: the 2 s hold, as round 3. The PIN
+     is a gate for children, not a security boundary (brief 11.7): every server action is the account's. The digits and
+     the password live only in the closures of engine/pin.js and the form handlers below: never stored, logged or put in
+     an attribute or a URL. */
+  const Pin = () => window.NoosPin || null;
+  const Auth = () => window.NoosAuth || null;
+  const hasPin = () => { const p = famMode() ? NSt().profile() : null, P = Pin(); return !!(p && P && typeof p.pin === 'string' && P.PIN_RE.test(p.pin)); };
+  const MIN_PW = 8, NAME_MAX = 20;
+  const charsOf = s => Array.from(String(s)).length;
+
+  // The family mode gate: one tap opens the PIN (no hold).
+  function pinEntry(host) {
+    const b = mk('button', 'rw-gate rw-gatepin');
+    b.type = 'button';
+    b.setAttribute('aria-describedby', 'rwGateHint');
+    b.innerHTML = ico('lock', { size: 20, cls: 'rw-gate-i' }) + '<span>' + esc(TXT.pGate) + '</span>';
+    const hint = mk('small', 'rw-gate-hint', TXT.pPinHint);
+    hint.id = 'rwGateHint';
+    b.onclick = () => pinGate(null);
+    holdStop = null;
+    host.append(b, hint);
+  }
+  // Opens the parent area after the PIN (before: `before()`, e.g. «Γονιός» chosen from «Ποιος παίζει;»), focus on its title.
+  function pinGate(before) {
+    const d = dialog(TXT.pGate);
+    const opened = () => {
+      d.close(true);
+      pState.open = true; pChild = null;
+      if (typeof before === 'function') before();
+      render();
+      const t = document.getElementById('rwPTitle');
+      if (t) t.focus();
+    };
+    if (!Pin()) { d.title(TXT.pinTitle); const e = mk('p', 'hub-dlgerr', TXT.other); e.setAttribute('role', 'alert'); d.step(e); d.focusTitle(); return; }
+    if (hasPin()) checkStep(d, TXT.pinTitle, TXT.pinPrompt, opened, () => pwStep(d, TXT.forgotTitle, TXT.forgotIntro, () => setStep(d, opened)));
+    else pwStep(d, TXT.pinSetTitle, TXT.pinSetIntro, () => setStep(d, opened));
+  }
+  // «Άλλαξε PIN» of the account card: the PIN now (or «Ξέχασα το PIN»), then the new one twice.
+  function changePin(out) {
+    if (!Pin()) return;
+    const d = dialog(TXT.acTitle);
+    const done = () => { d.close(false); lineMsg(out, TXT.pinDone); };
+    const fresh = () => setStep(d, done);
+    if (hasPin()) checkStep(d, TXT.chPinTitle, TXT.chPinPrompt, fresh, () => pwStep(d, TXT.forgotTitle, TXT.forgotIntro, fresh));
+    else pwStep(d, TXT.pinSetTitle, TXT.pinSetIntro, fresh);
+  }
+  // check: the keypad against the family's hash
+  function checkStep(d, title, prompt, ok, forgot) {
+    d.title(title);
+    const host = mk('div', 'hub-dlgpad');
+    d.step(host);
+    const pad = Pin().pad(host, { mode: 'check', stored: NSt().profile().pin, title: prompt, onDone: ok, onForgot: forgot });
+    if (pad) d.own(() => pad.destroy());
+    d.focusTitle();
+  }
+  // set: a new PIN twice, hashed and saved to the family (offline: refused with the line, record 3.11); `err` a line from
+  // the previous try
+  function setStep(d, done, err) {
+    d.title(TXT.pinNewTitle);
+    const e = mk('p', 'hub-dlgerr', err || ''), host = mk('div', 'hub-dlgpad');
+    e.setAttribute('role', 'alert');
+    d.step(e, host);
+    let busy = false;
+    const pad = Pin().pad(host, { mode: 'set', title: TXT.pinNewPrompt, onDone: async pin => {
+      if (busy) return;
+      busy = true;
+      const h = await Pin().hash(pin), A = Auth();
+      let r = { ok: false, error: 'other' };
+      if (h && !A) r.error = 'network';
+      else if (h) { try { r = await A.setPin(h); } catch (x) { r = { ok: false, error: 'other' }; } }
+      if (dlg !== d) return;
+      if (r && r.ok) { Pin().clearFails(); done(); return; }
+      setStep(d, done, r && r.error === 'network' ? TXT.offline : TXT.other);
+    } });
+    if (pad) d.own(() => pad.destroy());
+    d.focusTitle();
+  }
+  // A password field with the show-password control (the eye of accept.html); the value is read once by the caller.
+  function pwField(id, label, ac, hintText) {
+    const wrap = mk('div', 'hub-dlgfield'), l = mk('label', '', label), row = mk('div', 'hub-pw'), input = mk('input'), eye = mk('button', 'hub-eye');
+    l.htmlFor = id;
+    Object.assign(input, { type: 'password', id, autocomplete: ac, spellcheck: false });
+    input.setAttribute('autocapitalize', 'none');
+    eye.type = 'button'; eye.id = id + 'Eye';
+    eye.setAttribute('aria-controls', id);
+    const paint = on => { eye.setAttribute('aria-pressed', String(on)); eye.setAttribute('aria-label', on ? TXT.pwHide : TXT.pwShow); eye.innerHTML = ico(on ? 'eye-off' : 'eye', { size: 22 }); };
+    const hide = () => { input.type = 'password'; paint(false); };
+    eye.onclick = () => { if (input.type === 'password') { input.type = 'text'; paint(true); } else hide(); };
+    paint(false);
+    row.append(input, eye);
+    wrap.append(l, row);
+    if (hintText) { const h = mk('p', 'hub-dlghint', hintText); h.id = id + 'Hint'; input.setAttribute('aria-describedby', h.id); wrap.appendChild(h); }
+    return { wrap, input, hide };
+  }
+  function textField(id, label, type, ac) {
+    const wrap = mk('div', 'hub-dlgfield'), l = mk('label', '', label), input = mk('input');
+    l.htmlFor = id;
+    Object.assign(input, { type, id, autocomplete: ac, spellcheck: false });
+    wrap.append(l, input);
+    return { wrap, input };
+  }
+  // A form of the dialog: its fields, the error line (role="alert") and the one primary button; `submit(busy)` runs on the
+  // button or Enter, never twice at once.
+  function dlgForm(d, intro, fields, label, submit) {
+    const form = mk('form', 'hub-dlgform'), err = mk('p', 'hub-dlgerr'), go = mk('button', 'hub-dlgprimary', label);
+    form.method = 'post'; form.noValidate = true;
+    err.setAttribute('role', 'alert'); err.id = 'hubDlgErr';
+    go.type = 'submit'; go.id = 'hubDlgGo';
+    if (intro) form.appendChild(mk('p', 'hub-dlgtext', intro));
+    form.append(...fields, err, go);
+    // W11: the error line describes every field, after its own hint (CLAUDE.md, Accessibility: errors tied to their input)
+    for (const i of form.querySelectorAll('input')) i.setAttribute('aria-describedby', ((i.getAttribute('aria-describedby') || '') + ' ' + err.id).trim());
+    let busy = false;
+    form.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      if (busy) return;
+      busy = true; go.setAttribute('aria-disabled', 'true');
+      try { await submit(t => { err.textContent = t || ''; }); } catch (x) { err.textContent = TXT.other; }
+      busy = false; go.removeAttribute('aria-disabled');
+    });
+    d.step(form);
+    return { form, err };
+  }
+  // The account password (record 3.13): checked on a second client, then `next()`. Without a session on this device (it
+  // expired) the same form signs in with email and password, and the hub reloads, as after the account card's sign-in.
+  function pwStep(d, title, intro, next) {
+    d.title(title);
+    const A = Auth(), signedIn = !!(A && A.hasSession());
+    const mail = signedIn ? null : textField('hubDlgMail', TXT.syEmail, 'email', 'username');
+    const pw = pwField('hubDlgPw', signedIn ? TXT.pwLabel : TXT.syPass, 'current-password');
+    const f = dlgForm(d, signedIn ? intro : TXT.pwSignIn, mail ? [mail.wrap, pw.wrap] : [pw.wrap], signedIn ? TXT.pwNext : TXT.sySignIn, async say => {
+      let v = pw.input.value;
+      pw.input.value = ''; pw.hide();
+      if (!v) { say(TXT.pwEmpty); pw.input.focus(); return; }
+      if (!A) { v = ''; say(TXT.offline); return; }
+      say('');
+      let r = null;
+      try { r = signedIn ? await A.checkPassword(v) : await A.signIn(mail.input.value, v, { remember: true }); } catch (x) { r = null; }
+      v = '';
+      if (dlg !== d) return;
+      if (r && r.ok) { if (!signedIn) { reload(); return; } Pin().clearFails(); next(); return; }
+      const e = r && r.error;
+      say(e === 'credentials' ? (signedIn ? TXT.pwWrong : TXT.syBad) : e === 'network' ? TXT.offline : e === 'removed' ? TXT.syRemoved : e === 'empty' ? TXT.syEmpty : TXT.other);
+      pw.input.focus();
+    });
+    f.form.querySelector('input').focus();
+  }
+
+  /* One full-screen dialog at a time (mockup 06's frame: the cover top bar with «Πίσω» and the label, then one column) for
+     the PIN steps, the child sheets and «Άλλαξε κωδικό». role="dialog" and aria-modal; the rest of the page is inert while
+     it is open; Tab stays inside; Escape or «Πίσω» closes it and the focus goes back to the control that opened it. A step
+     replaces the column (destroying the keypad it drew). */
+  let dlg = null;
+  const FOCUSABLE = 'button, input, select, textarea, a[href], [tabindex]';
+  function dialog(ctx) {
+    if (dlg) dlg.close(false);
+    const opener = document.activeElement, root = mk('div', 'hub-dlg'), top = mk('div', 'hub-dlgtop'), topin = mk('div', 'hub-dlgtopin');
+    root.id = 'hubDlg';
+    root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); root.setAttribute('aria-labelledby', 'hubDlgT');
+    const back = mk('button', 'hub-dlgback'), lab = mk('div', 'hub-dlglab'), t = mk('h2', 'hub-dlgt');
+    back.type = 'button'; back.id = 'hubDlgBack';
+    back.setAttribute('aria-label', TXT.dBack);
+    back.innerHTML = ico('back', { size: 24 });
+    t.id = 'hubDlgT'; t.tabIndex = -1;
+    lab.append(mk('p', 'hub-dlgctx', ctx), t);
+    topin.append(back, lab);
+    top.appendChild(topin);
+    const main = mk('div', 'hub-dlgmain'), col = mk('div', 'hub-dlgcol');
+    main.appendChild(col);
+    root.append(top, main);
+    const inerted = [];
+    for (const e of [...document.body.children]) if (!e.inert) { e.inert = true; inerted.push(e); }
+    document.body.appendChild(root);
+    document.body.classList.add('hub-dlgon');
+    const title = document.title;
+    let parts = [];
+    const d = {
+      root, col,
+      title(text) { t.textContent = text; document.title = text; },
+      step(...nodes) { parts.forEach(f => f()); parts = []; col.replaceChildren(...nodes); main.scrollTop = 0; },
+      own(f) { parts.push(f); },
+      focusTitle() { t.focus(); },
+      // done: the dialog did its work and the caller moves the focus; else the focus goes back to the opener
+      close(done) {
+        if (dlg !== d) return;
+        dlg = null;
+        parts.forEach(f => f()); parts = [];
+        root.remove();
+        inerted.forEach(e => { e.inert = false; });
+        document.body.classList.remove('hub-dlgon');
+        document.title = title;
+        if (!done && opener && opener.isConnected && typeof opener.focus === 'function') opener.focus();
+      },
+    };
+    back.onclick = () => d.close(false);
+    root.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { e.preventDefault(); d.close(false); return; }
+      if (e.key !== 'Tab') return;
+      const fs = [...root.querySelectorAll(FOCUSABLE)].filter(x => !x.disabled && x.tabIndex >= 0 && x.getClientRects().length);
+      if (!fs.length) { e.preventDefault(); return; }
+      const at = document.activeElement, first = fs[0], last = fs[fs.length - 1];
+      if (e.shiftKey && (at === first || !root.contains(at))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (at === last || !root.contains(at))) { e.preventDefault(); first.focus(); }
+    });
+    dlg = d;
+    return d;
+  }
+
+  // The child whose cards the parent area shows (family mode; record 10.3 `pKid`, here pChild): the hub's active child
+  // when the area opens, and again whenever the top bar's switch changes it; a chip changes it without touching the
+  // device's active child. Its view (viewOf) carries the child, so every card reads and writes in its scope (inKid).
+  let pChild = null, pSeen;
+  function parentChild() {
+    const S = NSt(), kids = S.children(), act = S.active(), a = act ? act.id : null;
+    if (a !== pSeen) { pSeen = a; if (a) pChild = a; }
+    if (!kids.some(k => k.id === pChild)) pChild = a || (kids[0] ? kids[0].id : null);
+    return kids.find(k => k.id === pChild) || null;
+  }
+  // The views the parent cards draw: the chosen child's (family), every catalog track (anonymous, round 3).
+  function parentKids() {
+    if (!famMode()) return catKids();
+    const v = viewOf(parentChild());
+    return v ? [v] : [];
+  }
+  // Child chips (mockup 07), two children only: whose cards are edited.
+  function kidChips(box) {
+    const kids = NSt().children(), sig = JSON.stringify([kids, pChild]);
+    if (box.dataset.sig === sig) return;
+    box.dataset.sig = sig;
+    box.textContent = '';
+    box.hidden = kids.length < 2;
+    if (box.hidden) return;
+    for (const ch of kids) {
+      const b = mk('button', 'rw-chip');
+      b.type = 'button'; b.id = 'rwChip_' + ch.id; b.dataset.child = ch.id;
+      b.setAttribute('aria-pressed', String(ch.id === pChild));
+      b.innerHTML = avatar(ch, 'sm') + '<span>' + esc(ch.name) + '</span>';
+      b.onclick = () => {
+        if (pChild === ch.id) return;
+        pChild = ch.id;
+        render();
+        const n = document.getElementById(b.id);
+        if (n) n.focus();
+      };
+      box.appendChild(b);
+    }
+  }
+
+  /* «Τα παιδιά μου» (mockup 07, brief 10.7, D4, D5): per child the avatar, the name, the class locked, and the edit button
+     (the sheet: name and hero; the class shown, locked). With one child, the dashed «Πρόσθεσε δεύτερο παιδί» (the sheet:
+     name, hero, class from the catalog's tracks; the class locks once saved; the database refuses a third child). Writes
+     go through the account's client (record 2.3: `kids` insert, `name` and `avatar` update), then NoosAuth.family()
+     refreshes noos_profile and the hub renders again; the family's other devices see the change at their next sync. */
+  let kidsMsg = null;   // the card's status line, kept across rebuilds so it is announced
+  function kidsCard(sec) {
+    const kids = NSt().children();
+    let card = document.getElementById('rwKids');
+    if (!card) { card = mk('div', 'rw-pcard rw-kids'); card.id = 'rwKids'; sec.appendChild(card); }
+    if (!kidsMsg) { kidsMsg = mk('p', 'rw-msg'); kidsMsg.setAttribute('role', 'status'); kidsMsg.id = 'rwKidsMsg'; }
+    const sig = JSON.stringify(kids);
+    if (card.dataset.sig === sig) return;
+    card.dataset.sig = sig;
+    const rows = kids.map(ch => {
+      const row = mk('div', 'rw-kid'), face = mk('span', 'rw-kidav'), t = mk('div', 'rw-kidt'), cls = mk('span', 'rw-kidc'), edit = ibtn('edit', TXT.kEdit(ch.name));
+      row.dataset.child = ch.id;
+      face.innerHTML = avatar(ch, 'md');
+      cls.innerHTML = ico('lock', { size: 16 }) + '<span aria-hidden="true">' + esc(trackName(ch.track)) + '</span><span class="hub-sr">'
+        + esc(TXT.kClassOf(trackName(ch.track))) + '</span>';
+      t.append(mk('b', 'rw-kidn', ch.name), cls);
+      edit.id = 'rwKidEdit_' + ch.id;
+      edit.onclick = () => kidSheet(ch);
+      row.append(face, t, edit);
+      return row;
+    });
+    const parts = [...rows, mk('p', 'rw-psub', TXT.kLock)];
+    if (kids.length < 2) {
+      const add = mk('button', 'rw-kidadd');
+      add.type = 'button'; add.id = 'rwKidAdd';
+      add.innerHTML = ico('add', { size: 22 }) + '<span>' + esc(TXT.kAdd) + '</span>';
+      add.onclick = () => kidSheet(null);
+      parts.push(add);
+    }
+    parts.push(kidsMsg);
+    card.replaceChildren(...parts);
+  }
+  // Writes a child through the account's client: 'ok', 'offline', 'max' (the third child) or 'other'.
+  async function kidWrite(vals, id) {
+    const A = Auth(), c = A ? await A.client() : null;
+    if (!c) return 'offline';
+    let r;
+    try {
+      r = id ? await c.from('kids').update(vals).eq('id', id).select('id') : await c.from('kids').insert(vals).select('id');
+    } catch (e) { return 'offline'; }
+    if (!r) return 'offline';
+    if (r.error) return r.error.code === '23514' ? 'max' : r.status === 0 || !r.error.code ? 'offline' : 'other';
+    if (!Array.isArray(r.data) || !r.data.length) return 'other';
+    await A.family();   // the profile follows (a failed read leaves it to the next sync cycle's my_family)
+    return 'ok';
+  }
+  // The edit sheet (`ch` a child) or the add sheet (`ch` null).
+  function kidSheet(ch) {
+    const add = !ch, d = dialog(TXT.kTitle), prof = NSt().profile();
+    d.title(add ? TXT.aTitle : TXT.eTitle);
+    const name = textField('hubKidName', TXT.eName, 'text', 'off');
+    name.input.maxLength = NAME_MAX * 2;   // astral characters count twice in maxlength; the check below counts characters
+    name.input.value = add ? '' : ch.name;
+    const heroLab = mk('p', 'hub-dlglbl', TXT.eHero), heroBox = mk('div', 'hub-dlghero');
+    heroLab.id = 'hubKidHeroL';
+    const used = NSt().children().map(k => k.avatar);
+    const firstFree = () => { const l = window.Avatar && typeof window.Avatar.pickable === 'function' ? window.Avatar.pickable() : []; const e = l.find(x => !used.includes(x.key)) || l[0]; return e ? e.key : 'ninja'; };
+    let hero = add ? firstFree() : ch.avatar;
+    const pk = window.Avatar && typeof window.Avatar.picker === 'function' ? window.Avatar.picker(heroBox, { value: hero, name: name.input.value, label: TXT.eHero, onChange: k => { hero = k; } }) : null;
+    if (pk) hero = pk.value();
+    const cls = mk('div', 'hub-dlgfield');
+    let track = add ? null : ch.track;
+    if (add) {
+      const l = mk('p', 'hub-dlglbl', TXT.eClass), seg = mk('div', 'hub-seg'), hint = mk('p', 'hub-dlghint', TXT.aClassHint);
+      l.id = 'hubKidClassL'; hint.id = 'hubKidClassH';
+      seg.setAttribute('role', 'group'); seg.setAttribute('aria-labelledby', l.id); seg.setAttribute('aria-describedby', hint.id);
+      for (const k of catKids()) {
+        const b = mk('button', '', trackName(k.key));
+        b.type = 'button'; b.dataset.track = k.key; b.setAttribute('aria-pressed', 'false');
+        b.onclick = () => { track = k.key; seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); };
+        seg.appendChild(b);
+      }
+      cls.append(l, seg, hint);
+    } else {
+      const l = mk('p', 'hub-dlglbl', TXT.eClass), v = mk('p', 'hub-dlglock');
+      v.innerHTML = ico('lock', { size: 18 }) + '<span>' + esc(trackName(ch.track)) + '</span>';
+      cls.append(l, v, mk('p', 'hub-dlghint', TXT.eClassLocked));
+    }
+    const heroWrap = mk('div', 'hub-dlgfield');
+    heroWrap.append(heroLab, heroBox);
+    const f = dlgForm(d, '', [name.wrap, heroWrap, cls], add ? TXT.aSave : TXT.eSave, async say => {
+      const n = String(name.input.value).replace(/[\u0000-\u001F\u007F-\u009F]/g, '').trim(), len = charsOf(n);
+      if (!len) { say(TXT.nameEmpty); name.input.setAttribute('aria-invalid', 'true'); name.input.focus(); return; }
+      // the length in characters, as the database's char_length counts them (an emoji is one)
+      if (len > NAME_MAX) { say(TXT.nameLong(len)); name.input.setAttribute('aria-invalid', 'true'); name.input.focus(); return; }
+      name.input.removeAttribute('aria-invalid');
+      if (add && !catKids().some(k => k.key === track)) { const ks = catKids(); say(TXT.trackPick(ks.length ? trackName(ks[ks.length - 1].key) : '')); const b = d.root.querySelector('.hub-seg button'); if (b) b.focus(); return; }
+      say('');
+      const res = add ? await kidWrite({ family_id: prof.family, name: n, avatar: hero, track })
+        : await kidWrite({ name: n, avatar: hero }, ch.id);
+      if (dlg !== d) return;
+      if (res !== 'ok') { say(res === 'offline' ? TXT.offline : res === 'max' ? TXT.aMax : TXT.other); return; }
+      d.close(false);
+      render();
+      lineMsg(kidsMsg, add ? TXT.kAdded(n) : TXT.kSaved);
+      const back = document.getElementById(add ? 'rwKidEdit_' + ((NSt().children()[1] || {}).id || '') : 'rwKidEdit_' + ch.id);
+      if (back) back.focus();
+    });
+    d.own(() => { if (pk) pk.destroy(); });   // after the form is the step (a step destroys what the previous one owned)
+    name.input.focus();
+  }
+
+  /* The account card (mockup 07; replaces the round 3 sync card in family mode): the email, the sync state, «Άλλαξε
+     κωδικό», «Άλλαξε PIN», «Αποσύνδεση», and the link to admin.html when noos_profile.admin is true. Signed out (an
+     expired session), the round 3 sign-in form. «Άλλαξε κωδικό» checks the current password first (NoosAuth.checkPassword),
+     then changes it (NoosAuth.changePassword), so a wrong current password is refused whether or not the server checks it
+     (W5's note). «Αποσύνδεση»: NoosAuth.signOut, then the hub reloads itself (record 3.14, 5.6: the children's data stays). */
+  let acctMsg = null;
+  function acctIn(card) {
+    const h = mk('h4', 'hub-sr', TXT.acTitle), as = mk('p', 'rw-acmail'), line = mk('p', 'rw-msg'), retry = btn(TXT.syRetry);
+    h.id = 'rwSyncH'; h.tabIndex = -1; as.id = 'rwSyncAs'; line.id = 'rwSyncState'; line.setAttribute('role', 'status');
+    retry.id = 'rwSyncRetry';
+    retry.onclick = () => { if (window.Sync) window.Sync.sync(); };
+    if (!acctMsg) { acctMsg = mk('p', 'rw-msg'); acctMsg.setAttribute('role', 'status'); acctMsg.id = 'rwAcctMsg'; }
+    const grid = mk('div', 'rw-acbtns'), pw = btn(TXT.acPw), pin = btn(TXT.acPin), out = btn(TXT.acOut, 'rw-acout');
+    pw.id = 'rwAcctPw'; pin.id = 'rwAcctPin'; out.id = 'rwSyncSignOut';
+    pw.onclick = () => changePassword();
+    pin.onclick = () => changePin(acctMsg);
+    out.onclick = async () => {
+      out.disabled = true;
+      try { if (Auth()) await Auth().signOut(); } catch (e) { console.error(e); }
+      reload();
+    };
+    grid.append(pw, pin);
+    card.append(h, as, line, retry, grid, out, acctMsg);
+  }
+  // «Άλλαξε κωδικό»: the current password and the new one (8 characters at least, as accept.html).
+  function changePassword() {
+    const d = dialog(TXT.acTitle);
+    d.title(TXT.acPw);
+    const cur = pwField('hubPwCur', TXT.cpwCur, 'current-password'), nxt = pwField('hubPwNew', TXT.cpwNew, 'new-password', TXT.cpwHint);
+    dlgForm(d, '', [cur.wrap, nxt.wrap], TXT.eSave, async say => {
+      let a = cur.input.value, b = nxt.input.value;
+      const clear = () => { a = ''; b = ''; cur.input.value = ''; nxt.input.value = ''; cur.hide(); nxt.hide(); };
+      if (!a) { clear(); say(TXT.pwEmpty); cur.input.focus(); return; }
+      if (charsOf(b) < MIN_PW) { const n = charsOf(b); nxt.input.value = ''; b = ''; nxt.hide(); say(TXT.cpwShort(n)); nxt.input.focus(); return; }
+      const A = Auth();
+      if (!A) { clear(); say(TXT.offline); return; }
+      say('');
+      let r = null;
+      try { r = await A.checkPassword(a); if (r && r.ok) r = await A.changePassword(a, b); } catch (e) { r = null; }
+      clear();
+      if (dlg !== d) return;
+      if (r && r.ok) { d.close(false); lineMsg(acctMsg, TXT.cpwDone); return; }
+      const e = r && r.error;
+      say(e === 'credentials' ? TXT.cpwCurWrong : e === 'weak' ? TXT.cpwWeak : e === 'network' ? TXT.offline : TXT.other);
+      (e === 'weak' ? nxt.input : cur.input).focus();
+    });
+    cur.input.focus();
+  }
+  // The admin link (AD35): only for an admin profile; the server is the gate.
+  function adminLink(sec) {
+    const p = famMode() ? NSt().profile() : null, on = !!(p && p.admin === true);
+    let a = document.getElementById('rwAdmin');
+    if (!on) { if (a) a.remove(); return; }
+    if (a) return;
+    a = mk('a', 'rw-admin');
+    a.id = 'rwAdmin'; a.href = 'admin.html';
+    a.innerHTML = ico('shield', { size: 20 }) + '<span>' + esc(TXT.acAdmin) + '</span>' + ico('chevron-right', { size: 20 });
+    sec.appendChild(a);
+  }
+
   function weeklyNotes(box, c) {
     box.textContent = '';
-    for (const k of kidsOf()) {
-      const w = c.rw.weekly(k.key, c.day), card = mk('div', 'rw-week');
-      card.appendChild(mk('h4', '', TXT.wTitle(String(k.grade || k.key))));
+    for (const k of parentKids()) {
+      const w = inKid(k, () => c.rw.weekly(k.key, c.day)), card = mk('div', 'rw-week');
+      card.appendChild(mk('h4', '', TXT.wTitle(nameOf(k))));
       const ul = mk('ul', 'rw-week-l');
       const names = w.badges.map(id => c.rw.BADGES.find(b => b.id === id)).filter(Boolean).map(b => b.emo + ' ' + b.name);
       [TXT.wDays(w.daysActive), TXT.wAns(w.n, w.n ? Math.round(w.ok / w.n * 100) : 0), TXT.wStars(w.stars),
@@ -1045,7 +1679,7 @@
     if (g) g.value = String(rw.jar(0, fam).goal);
     if (r) r.value = typeof fam.jarReward === 'string' ? fam.jarReward : '';
     host.querySelectorAll('input[type=date][data-kid]').forEach(i => {
-      const k = i.dataset.kid, d = cache[k] || (cache[k] = rw.kidStore(k).testDates);
+      const k = i.dataset.kid, d = cache[k] || (cache[k] = inKid(parentKids().find(x => x.key === k), () => rw.kidStore(k).testDates) || {});
       i.value = own(d, i.dataset.page) ? d[i.dataset.page] : '';
       step(() => planHint(i));
     });
@@ -1080,10 +1714,10 @@
   function testDates(box, c) {
     box.appendChild(mk('h4', '', TXT.tTitle));
     box.appendChild(mk('p', 'rw-psub', TXT.tSub));
-    for (const k of kidsOf()) {
+    for (const k of parentKids()) {
       const pages = pagesOf(k);
       if (!pages.length) continue;
-      box.appendChild(mk('h5', '', String(k.grade || k.key)));
+      box.appendChild(mk('h5', '', nameOf(k)));
       for (const { p } of pages) {
         const row = dateRow(k, p, c, 'rwT_', String(p.title || p.id || ''));
         if (row) box.appendChild(row);
@@ -1097,7 +1731,7 @@
     const id = String(p.id || '');
     if (!id) return null;
     const row = mk('div', 'rw-trow'), inp = mk('input'), lab = mk('label', 'rw-tlab', label);
-    const dates = c.rw.kidStore(k.key).testDates;
+    const dates = inKid(k, () => c.rw.kidStore(k.key).testDates) || {};
     Object.assign(inp, { type: 'date', id: pre + k.key + '_' + id, min: c.day, value: own(dates, id) ? dates[id] : '' });
     inp.dataset.kid = k.key; inp.dataset.page = id;
     lab.htmlFor = inp.id;
@@ -1105,9 +1739,11 @@
     out.setAttribute('role', 'status'); out.id = inp.id + '_msg';
     const now = () => document.getElementById(out.id) || out;   // the editor's rows are rebuilt by the render a save runs
     const put = v => {
-      const kid = R().kidStore(k.key);
-      if (v) kid.testDates[id] = v; else delete kid.testDates[id];
-      R().saveKid(k.key, kid);
+      inKid(k, () => {
+        const kid = R().kidStore(k.key);
+        if (v) kid.testDates[id] = v; else delete kid.testDates[id];
+        R().saveKid(k.key, kid);
+      });
       render();   // the countdowns follow at once
       syncForms();
     };
@@ -1131,10 +1767,10 @@
   function openCard(box) {
     box.appendChild(mk('h4', '', TXT.oTitle));
     box.appendChild(mk('p', 'rw-psub', TXT.oSub));
-    for (const k of kidsOf()) {
+    for (const k of parentKids()) {
       const pages = pagesOf(k).filter(({ p }) => p && typeof p.id === 'string' && p.id);
       if (!pages.length) continue;
-      box.appendChild(mk('h5', '', String(k.grade || k.key)));
+      box.appendChild(mk('h5', '', nameOf(k)));
       for (const { p } of pages) {
         const id = p.id, row = mk('div', 'rw-trow rw-orow'), lab = mk('span', 'rw-tlab', String(p.title || id));
         const out = mk('span', 'rw-msg');
@@ -1149,7 +1785,7 @@
           row.replaceChildren(lab, st, out);
           return st;
         };
-        if (R().chapterOpen(id)) { done(); box.appendChild(row); continue; }
+        if (inKid(k, () => R().chapterOpen(id))) { done(); box.appendChild(row); continue; }
         const b = btn(TXT.oOpen, 'rw-obtn');
         b.id = 'rwOpen_' + id;
         b.setAttribute('aria-describedby', lab.id);
@@ -1158,8 +1794,7 @@
         b.onclick = () => {
           if (!armed) { b.textContent = TXT.oSure; b.classList.add('armed'); armed = setTimeout(disarm, ARM_MS); return; }
           disarm();
-          R().openChapter(id);
-          if (!R().chapterOpen(id)) return;
+          if (!inKid(k, () => { R().openChapter(id); return R().chapterOpen(id); })) return;
           done().focus();
           msg(out, TXT.oDone);
         };
@@ -1199,15 +1834,22 @@
     rout.setAttribute('role', 'status');
     confirm.hidden = true;
     let pending = null;   // the exact code that was previewed; editing the box drops it
+    // W12 F5 (record 9 item 5): what a family import skipped, from Rewards' `skipped` (the classes with no child here, the
+    // stores of no class), as one more sentence; '' when nothing was skipped (and in anonymous mode, which skips nothing)
+    const skippedLine = r => {
+      const sk = Array.isArray(r && r.skipped) ? r.skipped.filter(x => x && typeof x === 'object') : [];
+      const labels = [...new Set(sk.filter(x => x.track).map(x => trackName(x.track)))], orphans = sk.some(x => !x.track);
+      return labels.length || orphans ? ' ' + TXT.bSkipped(labels, orphans) : '';
+    };
     const reset = () => { pending = null; confirm.hidden = true; };
     rta.addEventListener('input', () => { reset(); msg(rout, ''); });
     restore.onclick = () => {
       reset();
       const pre = R().previewImport(rta.value);
       if (!pre.ok) return msg(rout, pre.error, true);
-      if (!pre.changed.length) return msg(rout, TXT.bPreview(0) + ' ' + TXT.bNothing);
+      if (!pre.changed.length) return msg(rout, TXT.bPreview(0) + ' ' + TXT.bNothing + skippedLine(pre));
       pending = rta.value;
-      msg(rout, TXT.bPreview(pre.changed.length));
+      msg(rout, TXT.bPreview(pre.changed.length) + skippedLine(pre));
       confirm.hidden = false;
       confirm.focus();
     };
@@ -1216,7 +1858,7 @@
       const res = R().importCode(pending);
       reset();
       if (!res.ok) return msg(rout, res.error, true);
-      msg(rout, TXT.bDone(res.changed.length));
+      msg(rout, TXT.bDone(res.changed.length) + skippedLine(res));
       render();
       syncForms();
     };
@@ -1230,8 +1872,10 @@
   // read once on submit, the field is emptied at once, and it is never stored, logged or put in a URL (the form posts
   // nowhere: its inputs have no name, and submit is handled here). After sign-in or sign-out the schedule cards follow
   // through schedState (their mode changed).
-  const SY_ERR = { empty: 'syEmpty', credentials: 'syBad', network: 'syNet' };
-  let syFocus = false;   // after sign-in or sign-out: focus the rebuilt card's heading
+  // Round 4 (R2, W3-9): the card signs in and out through NoosAuth (engine/auth.js) and reloads the hub itself, so the page
+  // never runs with a pin of another account (engine/store.js); W8 replaces this card.
+  const SY_ERR = { empty: 'syEmpty', credentials: 'syBad', network: 'syNet', removed: 'syRemoved' };
+  const reload = () => { try { location.reload(); } catch (e) { /* no location */ } };
   // The sign-in form, built into `card` (ids rwSyncH, rwSyncExp, rwSyncEmail, rwSyncPass, rwSyncShow, rwSyncGo, rwSyncOut).
   function syncOut(card, st) {
     const P = 'rwSync';
@@ -1253,16 +1897,16 @@
     go.type = 'submit'; go.id = P + 'Go'; out.id = P + 'Out'; out.setAttribute('role', 'status');
     form.addEventListener('submit', async e => {
       e.preventDefault();
-      if (go.disabled || !window.Sync) return;
+      if (go.disabled || !window.NoosAuth) return;
       const mail = email.value;
       let pw = pass.value;
       pass.value = ''; hide();
       go.disabled = true; go.textContent = TXT.syBusy; msg(out, '');
       let r = null;
-      try { r = await window.Sync.signIn(mail, pw); } catch (err) { r = null; }
+      try { r = await window.NoosAuth.signIn(mail, pw, { remember: true }); } catch (err) { r = null; }
       pw = '';
+      if (r && r.ok) { reload(); return; }
       go.disabled = false; go.textContent = TXT.sySignIn;
-      if (r && r.ok) { syFocus = true; step(syncCard); return; }
       msg(out, TXT[SY_ERR[r && r.error] || 'syOther'], true);
       pass.focus();
     });
@@ -1276,37 +1920,42 @@
     retry.onclick = () => { if (window.Sync) window.Sync.sync(); };
     out.onclick = async () => {
       out.disabled = true;
-      try { if (window.Sync) await window.Sync.signOut(); } catch (e) { console.error(e); }
-      out.disabled = false; syFocus = true; step(syncCard);
+      try { if (window.NoosAuth) await window.NoosAuth.signOut(); } catch (e) { console.error(e); }
+      reload();
     };
     card.append(h, as, line, retry, out);
   }
+  // Round 4 (W8): in family mode the card is the account card (acctIn) in «Λογαριασμός» (#rwAcctSec), after «Τα παιδιά
+  // μου»; signed out it is the same sign-in form. Without a family profile it stays round 3's card after the weekly notes.
   function syncCard() {
-    const host = document.getElementById('rwParent'), S = window.Sync;
+    const host = document.getElementById('rwParent'), S = window.Sync, fam = famMode();
     let card = document.getElementById('rwSync');
     const st = S && pState.open && host && host.dataset.state === 'open' ? S.state() : null;
-    if (!st || st.status === 'off') { if (card) card.remove(); return; }
+    if (!st || st.status === 'off') { if (card) card.remove(); acctShow(); return; }
     const mode = st.status === 'signedIn' ? 'in' : 'out';
     if (!card || card.dataset.mode !== mode) {
       const fresh = mk('div', 'rw-pcard rw-sync');
       fresh.id = 'rwSync'; fresh.dataset.mode = mode;
-      if (mode === 'in') syncIn(fresh); else syncOut(fresh, st);
-      const weeks = document.getElementById('rwWeeks');
-      if (card) card.replaceWith(fresh); else if (weeks) weeks.after(fresh); else host.appendChild(fresh);
+      if (mode === 'in') { if (fam) acctIn(fresh); else syncIn(fresh); } else syncOut(fresh, st);
+      const sec = fam ? document.getElementById('rwAcctSec') : null, weeks = document.getElementById('rwWeeks');
+      if (card) card.replaceWith(fresh);
+      else if (sec) sec.insertBefore(fresh, document.getElementById('rwAdmin'));
+      else if (weeks) weeks.after(fresh); else host.appendChild(fresh);
       card = fresh;
     }
+    acctShow();
     if (mode === 'in') {
-      const as = TXT.syAs(st.email || ''), bad = st.sync === 'failed';
+      const mail = st.email || '', as = fam ? mail : TXT.syAs(mail), bad = st.sync === 'failed';
       const text = st.family === 'none' ? TXT.syNoFam : bad ? TXT.syFail : st.sync === 'saved' ? TXT.sySaved : TXT.syWait;
       const a = document.getElementById('rwSyncAs'), line = document.getElementById('rwSyncState');
-      if (a.textContent !== as) a.textContent = as;
+      if (fam) { if (a.dataset.mail !== mail || !a.firstChild) { a.dataset.mail = mail; a.innerHTML = ico('mail', { size: 20 }) + '<span>' + esc(mail) + '</span>'; } }
+      else if (a.textContent !== as) a.textContent = as;
       if (line.textContent !== text || line.classList.contains('err') !== bad) lineMsg(line, text, bad);
       document.getElementById('rwSyncRetry').hidden = !bad;
     } else {
       const exp = document.getElementById('rwSyncExp'), text = st.expired ? TXT.syExpired : '';
       if (exp.textContent !== text) exp.textContent = text;
     }
-    if (syFocus) { syFocus = false; const h = document.getElementById('rwSyncH'); if (h) h.focus(); }
   }
 
   // «Πού είναι η τάξη» (#rwSched): a two-part switch of the kids (one kid's card shown at a time, the hub's kid first), then
@@ -1387,14 +2036,14 @@
     const mode = schedMode(), act = document.activeElement;
     const keep = act && act.id && act.closest && act.closest('.rw-plancard') ? act.id : null;
     schedBuilt = mode;
-    const withSubs = kidsOf().filter(k => subsOf(k).length);
+    const withSubs = parentKids().filter(k => subsOf(k).length);
     if (!withSubs.some(k => k.key === pKid)) pKid = withSubs.length ? withSubs[0].key : null;
     kidSwitch(box, withSubs);
-    for (const k of kidsOf()) {
+    for (const k of parentKids()) {
       const cid = 'rwPlan_' + k.key, subs = subsOf(k);
       let card = document.getElementById(cid);
       if (!subs.length) { if (card) card.remove(); planMsgs.delete(k.key); planLines.delete(k.key); continue; }
-      const U = c.rw.kidStore(k.key).unlocked, st = c.rw.kidSubjects(window.CATALOG, window.PLAN, k.key, U);
+      const st = inKid(k, () => c.rw.kidSubjects(window.CATALOG, window.PLAN, k.key, c.rw.kidStore(k.key).unlocked));
       const names = new Map(pagesOf(k).map(({ p }) => [String(p.id), String(p.title || p.id)]));
       const name = id => names.get(id) || id;
       if (!card) { card = mk('div', 'rw-pcard rw-plancard'); card.id = cid; }
@@ -1402,9 +2051,9 @@
       if (card.parentElement !== box) box.appendChild(card);
       let out = planMsgs.get(k.key);
       if (!out) { out = mk('p', 'rw-msg'); out.setAttribute('role', 'status'); planMsgs.set(k.key, out); }
-      const h = mk('h4', '', TXT.cpTitle(String(k.grade || k.key)));
+      const h = mk('h4', '', TXT.cpTitle(nameOf(k)));
       h.tabIndex = -1; h.id = cid + '_h';
-      card.replaceChildren(h, mk('p', 'rw-psub', mode === 'edit' ? TXT.spSub : mode === 'signin' ? TXT.spInHint : TXT.cpSub));
+      card.replaceChildren(h, mk('p', 'rw-psub', mode === 'edit' ? TXT.spSub : mode === 'signin' ? TXT.spInHint(famMode()) : TXT.cpSub));
       for (const s of subs) {
         const e = own(st.subjects, s.key) ? st.subjects[s.key] : null, sid = cid + '_' + s.key, part = mk('div', 'rw-cpsubj');
         const head = mk('div', 'rw-cphead'), pos = posPart(e);
@@ -1447,7 +2096,7 @@
       lock.setAttribute('aria-label', TXT.cpLockOf(name(u)));
       lock.onclick = () => {
         let changed = false;
-        for (const id of units.get(u)) changed = R().lockPage(k.key, id) || changed;
+        for (const id of units.get(u)) changed = inKid(k, () => R().lockPage(k.key, id)) || changed;
         if (changed) msg(out, TXT.cpClosed(name(u)));
         planFocus = [sid + '_next', sid + '_fwd', h.id];
         render();
@@ -1462,7 +2111,7 @@
     go.setAttribute('aria-describedby', is.id);
     go.onclick = () => {
       let changed = false;
-      for (const id of units.get(up)) changed = R().unlockPage(k.key, id) || changed;
+      for (const id of units.get(up)) changed = inKid(k, () => R().unlockPage(k.key, id)) || changed;
       if (changed) msg(out, TXT.cpOpened(name(up)));
       planFocus = [sid + '_lock_' + up, h.id];
       render();
@@ -1486,7 +2135,9 @@
     back.id = sid + '_back'; fwd.id = sid + '_fwd'; sel.id = sid + '_pick'; lab.htmlFor = sel.id;
     back.disabled = !prevU; fwd.disabled = !nextU;
     const go = (u, ids) => {
-      if (window.Sync && typeof window.Sync.setSchedule === 'function') window.Sync.setSchedule(k.key, s.key, u);
+      // round 4: the cloud schedule is per child (Sync.setSchedule takes the child id; record 6.3): the child of this card
+      const ch = k.child || null;
+      if (ch && window.Sync && typeof window.Sync.setSchedule === 'function') window.Sync.setSchedule(ch.id, s.key, u);
       planFocus = ids;
       render();   // the kid's notebooks and units follow at once
     };
@@ -1513,10 +2164,11 @@
   // waiting while an edit waits, saved once the kid has a schedule in the device copy and nothing waits; empty otherwise.
   function schedLines() {
     if (schedBuilt !== 'edit' || !window.Sync || !R()) return;
-    const cache = R().scheduleCache(), st = window.Sync.state();
-    for (const k of kidsOf()) {
+    const st = window.Sync.state();
+    for (const k of parentKids()) {
       const line = planLines.get(k.key), retry = document.getElementById('rwPlan_' + k.key + '_retry');
       if (!line || !line.isConnected) continue;
+      const cache = inKid(k, () => R().scheduleCache()) || { kids: {} };
       const kc = own(cache.kids, k.key) ? cache.kids[k.key] : {}, es = Object.keys(kc).map(x => kc[x]);
       const wait = es.some(x => x.pending), bad = wait && st.sync === 'failed';
       const text = bad ? TXT.spFail : wait ? TXT.spWait : es.length ? TXT.spSaved : '';
@@ -1533,28 +2185,53 @@
     schedLines();
   }
 
+  // A section of the parent area with its heading (as «Πού είναι η τάξη»).
+  function pSection(id, title) {
+    const sec = mk('section', 'rw-sched rw-sec'), h = mk('h4', 'rw-schedh', title);
+    sec.id = id; h.id = id + 'H';
+    sec.setAttribute('aria-labelledby', h.id);
+    sec.appendChild(h);
+    return sec;
+  }
+  // «Λογαριασμός» shows while it holds the card or the admin link.
+  function acctShow() {
+    const sec = document.getElementById('rwAcctSec');
+    if (sec) sec.hidden = !(document.getElementById('rwSync') || document.getElementById('rwAdmin'));
+  }
   function parentView(c) {
     const host = document.getElementById('rwParent');
     if (!host) return;
-    const built = host.dataset.state;
+    const built = host.dataset.state, fam = famMode();
     if (!pState.open) {
-      if (built === 'gate') return;
-      host.textContent = ''; host.className = 'rw-parent'; host.dataset.state = 'gate';
-      gate(host);
+      // round 4 (W8, AD33): a family opens it with the PIN, a device without a family profile with the 2 s hold
+      const kind = fam ? 'pin' : 'hold';
+      if (built === 'gate' && host.dataset.gate === kind) return;
+      host.textContent = ''; host.className = 'rw-parent'; host.dataset.state = 'gate'; host.dataset.gate = kind;
+      if (kind === 'pin') pinEntry(host); else gate(host);
       return;
     }
-    if (built !== 'open') {
-      host.textContent = ''; host.className = 'rw-parent open'; host.dataset.state = 'open';
-      pKid = curKid();
+    // round 4: the cards of one child (family mode) are rebuilt for another when the chosen child changes while open
+    // (a chip, or the top bar's switch)
+    const pk = parentKids(), forWho = fam ? (pk[0] ? bidOf(pk[0]) : '-') : '';
+    if (built !== 'open' || (host.dataset.for || '') !== forWho) {
+      if (built === 'open') { planMsgs.clear(); planLines.clear(); }
+      host.textContent = ''; host.className = 'rw-parent open'; host.dataset.state = 'open'; host.dataset.for = forWho;
+      const cv = fam ? pk[0] : curView();
+      pKid = cv ? cv.key : null;
       const head = mk('div', 'rw-phead'), h = mk('h3', '', TXT.pTitle), close = btn(TXT.pClose, 'rw-pclose');
       h.id = 'rwPTitle'; h.tabIndex = -1;
-      close.onclick = () => { pState.open = false; planMsgs.clear(); planLines.clear(); render(); const g = host.querySelector('.rw-gate'); if (g) g.focus(); };
+      close.onclick = () => {
+        pState.open = false; pChild = null; planMsgs.clear(); planLines.clear();
+        [kidsMsg, acctMsg].forEach(m => { if (m) msg(m, ''); });
+        render();
+        const g = host.querySelector('.rw-gate'); if (g) g.focus();
+      };
       head.append(h, close);
       const weeks = mk('div', 'rw-weeks'), sched = mk('section', 'rw-sched'), jarBox = mk('div', 'rw-pcard'), tBox = mk('div', 'rw-pcard'), bBox = mk('div', 'rw-pcard');
       const oBox = mk('div', 'rw-pcard');
       oBox.id = 'rwOpen';
       weeks.id = 'rwWeeks'; sched.id = 'rwSched'; bBox.id = 'rwBackup';
-      const sh = mk('h4', 'rw-schedh', TXT.schedTitle);
+      const sh = mk('h4', 'rw-schedh', fam ? TXT.schedFam : TXT.schedTitle);
       sh.id = 'rwSchedH';
       sched.setAttribute('aria-labelledby', sh.id);
       sched.appendChild(sh);
@@ -1563,12 +2240,22 @@
       step(() => testDates(tBox, c));
       step(() => openCard(oBox));
       step(() => backup(bBox));
-      host.append(head, weeks, sched, jarBox, tBox, oBox, bBox);
+      if (fam) {
+        // brief 10.7, mockup 07: the child chips, «Ρυθμός», the chosen child's cards, the family's cards, «Τα παιδιά μου»,
+        // «Λογαριασμός» (the account card, put in by syncCard, and the admin link)
+        const chips = mk('div', 'rw-chips');
+        chips.id = 'rwKidChips';
+        chips.setAttribute('role', 'group'); chips.setAttribute('aria-label', TXT.kidSwitch);
+        const kidsSec = pSection('rwKidsSec', TXT.kTitle), acct = pSection('rwAcctSec', TXT.acTitle);
+        step(() => adminLink(acct));
+        host.append(head, chips, sched, weeks, tBox, oBox, jarBox, bBox, kidsSec, acct);
+      } else host.append(head, weeks, sched, jarBox, tBox, oBox, bBox);
     }
     // Live parts follow every render; the forms keep what the parent typed.
     step(() => weeklyNotes(document.getElementById('rwWeeks'), c));
     step(() => planCards(c));
     step(giveState);
+    if (fam) step(() => { const b = document.getElementById('rwKidChips'), k = document.getElementById('rwKidsSec'); if (b) kidChips(b); if (k) kidsCard(k); });
     step(syncCard);
   }
 
@@ -1586,8 +2273,9 @@
   // Intro, chapter list from the catalog, grade picker; one grade's notebooks shown at a time (titles, no progress). No
   // tabs, no stars, streak, mission, album, badges, jar, parent area or sound.
   function teacherView() {
-    const kids = kidsOf(), panel = panelEl('books');
+    const kids = catKids(), panel = panelEl('books');   // every grade, with or without a family profile
     if (!panel) return;
+    blocks(kids);
     document.body.classList.add('hub-teach');
     document.querySelectorAll('#rwParent,.hub-tip').forEach(e => e.remove());
     selectTab('books', false);
@@ -1703,16 +2391,20 @@
       S.on(ev => { if (ev && ev.type === 'pulled') render(); else { step(syncCard); step(schedState); } });
       step(syncCard);   // the panel may be open already
       step(schedState);
+      // round 4 (record 12, I6): the admin metrics' device writers (engine/stats.js, W9) follow sync from here
+      step(() => { const st = window.NoosStats; if (st && typeof st.attach === 'function') st.attach({ sync: S, store: NSt(), rewards: R(), auth: window.NoosAuth || null, manifest: window.NOOS_MANIFEST || null }); });
     });
   }
 
   // Without the reward layer: «Τετράδια» with titles only, as the hub showed tiles before without it.
   function plainView() {
+    blocks(kidsOf());
     for (const k of kidsOf()) {
-      const host = document.querySelector('#panelBooks .hub-kid[data-kid="' + k.key + '"]');
+      const host = document.querySelector('#panelBooks .hub-kid[data-kid="' + bidOf(k) + '"]');
       if (host) setHTML(host, booksHTML(k, null, null));
     }
-    showKid(curKid());
+    const v = curView();
+    showKid(v ? bidOf(v) : null);
     selectTab('books', false);
   }
 
@@ -1721,30 +2413,36 @@
     if (TEACH) { step(teacherView); return; }   // no jar, level, stars, streak, quest, album, badges, parent area or sound
     const rw = R();
     if (!rw) { step(plainView); return; }
+    if (staleNow()) return;   // another account took this device: engine/rewards.js asks for a reload; nothing more here
+    step(pinActive);
     step(syncLoad);
     step(() => { if (window.Sync) window.Sync.touch(); });   // a parent's change (jar, test date, unlock, restore): push soon
+    const pick = pickDue() && !pPeek;
+    step(() => pickView(pick));
     let c = null;
     step(() => { c = context(rw); });
     if (!c) return;
-    const kid = curKid();
+    const v = curView(), views = kidsOf();
+    step(() => blocks(views));
     step(() => rw.usePlan(window.PLAN, window.CATALOG));   // before the countdowns: they fall back to the plan's test date (testDateFor)
-    step(() => whoView(kid));
-    step(() => jarView(c));   // before the badge walls, so a helper badge shows at once
-    for (const k of kidsOf()) {
+    step(() => whoView(v));
+    if (!pick) step(() => jarView(c));   // before the badge walls, so a helper badge shows at once; never under «Ποιος παίζει;»
+    for (const k of views) step(() => inKid(k, () => {
       let ps = null;
       step(() => { const ks = rw.kidStore(k.key); ps = rw.kidSubjects(window.CATALOG, window.PLAN, k.key, ks && ks.unlocked); });   // `unlocked` read as is, planSubjects checks it
-      if (!ps) continue;
+      if (!ps) return;
       const score = id => pageScore(c, id);
       step(() => todayView(k, c, ps, score));
       step(() => booksView(k, c, ps));
       step(() => awardsView(k, c));
-    }
-    step(() => chips(c, kid));   // after the quests: a finished mission's bonus star counts at once
-    step(() => showKid(kid));
+    }));
+    step(() => inKid(v, () => chips(c, v ? v.key : null)));   // after the quests: a finished mission's bonus star counts at once
+    step(() => showKid(v ? bidOf(v) : null));
     step(soundOnce);
     step(() => parentView(c));
-    step(() => planHintView(c, kid));
+    step(() => inKid(v, () => planHintView(c, v)));
   }
 
-  window.Hub = { render, esc, TXT, teacher: () => TEACH, context, reviewOrder, planBlocks, pathLevel, stepSay, questModel, todayView, subjectBlocks, selectTab, albumModel, badgeModel };   // context and the block helpers: for tests
+  window.Hub = { render, esc, TXT, teacher: () => TEACH, context, reviewOrder, planBlocks, pathLevel, stepSay, questModel, todayView, subjectBlocks, selectTab, albumModel, badgeModel,
+    views: kidsOf, pickDue, pickHTML, choose };   // context, the block helpers, the views and «Ποιος παίζει;»: for tests
 })();

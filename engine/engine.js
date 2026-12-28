@@ -210,6 +210,28 @@ var Engine = window.Engine = {
     const kid = cfg.kid || (typeof PG_KID !== 'undefined' ? PG_KID : null) || null;
     Engine.kid = kid === 'totX' ? null : kid;   /* 'totX' is the _template.html placeholder: a page that never set its kid has none */
     if(!document.getElementById('pg')) document.body.insertAdjacentHTML('afterbegin', Engine.html.pg());
+    /* round 4 (record 7a, D7): the page's own legacy store moves into its child's scope before the page reads it, so a page
+       never opens an empty scope while its progress sits in a root key (its track is known here even with no manifest) */
+    if(window.NoosStore){
+      try{ NoosStore.setPageTrack(Engine.kid); }catch(e){ console.error(e); }
+      try{ if(window.Rewards && Rewards.migrateLegacy) Rewards.migrateLegacy(Engine.kid ? {[PG_ID]: Engine.kid} : {}); }catch(e){ console.error(e); }
+    }
+    /* round 4 (record 10.5, review A1): the child guard, before the page's store is made. On a family device whose active
+       child is not on this page's track (or with two children on it and none chosen) the page shows the notice of
+       RewardsUI.guard instead and writes nothing anywhere: an inert PG with every member of the real one, then a return
+       before onPageOpen, the shell and RewardsUI.init (no quest, strip, countdown or sync); Engine.build stops after this
+       call, and the engine's activities a hand-written page calls afterwards build nothing (Engine.refused, below) */
+    Engine.refused = null;
+    if(window.NoosStore && typeof NoosStore.pageGuard === 'function'){
+      let g = null;
+      try{ g = NoosStore.pageGuard(Engine.kid); }catch(e){ console.error(e); }
+      if(g && g.ok === false){
+        Engine.refused = g;
+        window.PG = Engine._inertPG();
+        try{ if(window.RewardsUI && typeof RewardsUI.guard === 'function') RewardsUI.guard(g); }catch(e){ console.error(e); }
+        return window.PG;
+      }
+    }
     window.PG = Engine._makePG();
     /* final boss slot (filled by the reward UI), only when rewards.js is loaded: before the tabs are wired and the phone menu is built.
        Its own ids (fboss, fbossBox) never clash with page content such as a page's own #boss game. */
@@ -220,7 +242,7 @@ var Engine = window.Engine = {
       pSec.insertAdjacentHTML('beforebegin', '<section id="fboss"><div class="card" id="fbossBox"></div></section>');
     }
     Engine._groupTabs();   /* after the boss tab exists, before the phone menu copies the tab row */
-    if(window.Rewards){
+    if(window.Rewards && !window.PG.inert){
       const file = location.pathname.split('/').pop(), h1 = document.querySelector('h1');
       const o = {pageId: PG_ID, title: h1 ? h1.textContent.trim() : '', progress: PG.store(),
         rows: PG_ROWS.concat(boss ? [['_boss','👹 Τελικό τέρας','boss']] : [])};
@@ -916,6 +938,7 @@ var Engine = window.Engine = {
     if(cfg.tf)rows.push(['tf','⚡ Σωστό ή Λάθος','hit']);
     (cfg.games||[]).forEach(g=>{if(g.row!==false)rows.push([g.key||g.id,g.rowLabel||g.tab,g.type==='blitz'?'list':'hit'])});
     Engine.start({id:cfg.id,rows,kid:cfg.kid});
+    if(Engine.refused)return;   /* the child guard refused this page (record 10.5): no game is built */
     if(cfg.cards)Engine.flashcards({cards:cfg.cards,tags:cfg.cardTags});
     if(cfg.quiz)Engine.quiz({items:cfg.quiz,n:cfg.quizN});
     if(cfg.tf)Engine.truefalse({items:cfg.tf,n:cfg.tfN});
@@ -928,19 +951,37 @@ var Engine = window.Engine = {
   }
 };
 
+/* round 4 (record 10.5): on a page the child guard refused, the engine's activities build nothing; a hand-written page
+   still calls them after Engine.start */
+['flashcards','quiz','truefalse','memory','sort','blitz','wordsearch','order','cloze','source'].forEach(n=>{
+  const f=Engine[n];Engine[n]=function(){return Engine.refused?undefined:f.apply(this,arguments)}});
+
 /* ===== progress table ===== */
-Engine._makePG=function(){return (function(){
+/* Round 4 (record 5.1, 10.5): the page's progress goes through the device's one accessor (engine/store.js), which routes it
+   to the child the page pinned. A family profile with no routing child (a page the child guard refused, or a page that went
+   stale): a read-only page (the inert store below, every member of the real one, nothing saved). Without the accessor,
+   round 3's localStorage code, but only while no family profile exists on the device (else nothing is read or saved: the
+   reward layer shows why). */
+Engine._inertPG=function(){const S={},none=()=>{};
+  return {inert:true,hit:none,hits:none,setList:none,put:none,keep:none,render:none,reset:none,get(){return undefined},store(){return S}}};
+Engine._makePG=function(){
+  const NS=window.NoosStore;
+  if(NS&&NS.mode()==='family'&&!NS.active())return Engine._inertPG();
+  return (function(){
   const KEY='progress_'+PG_ID;let S={};
-  try{S=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){S={}}
-  const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+  let noProfile=true;try{noProfile=localStorage.getItem('noos_profile')===null}catch(e){noProfile=true}
+  if(NS)S=NS.load(KEY)||{};
+  else if(noProfile){try{S=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){S={}}}
+  const save=()=>{if(NS){NS.save(KEY,S);return}if(!noProfile)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
   /* longest list per list row during this page load, from the stored lengths; see setList */
   const seen=Object.create(null);
   Object.keys(S).forEach(k=>{if(S[k]&&Array.isArray(S[k].list))seen[k]=S[k].list.length});
-  /* another tab wrote this page's progress (a hub restore, the page open twice): reload S in place, since the reward layer
-     and the games hold this object, and redraw; bad JSON keeps the current store */
-  window.addEventListener('storage',e=>{if(e.key!==KEY)return;let v;try{v=JSON.parse(e.newValue||'{}')}catch(err){return}
-    if(!v||typeof v!=='object'||Array.isArray(v))return;
-    Object.keys(S).forEach(k=>delete S[k]);Object.keys(v).forEach(k=>{if(k!=='__proto__')S[k]=v[k]});render()});
+  /* another tab wrote this page's progress (a hub restore, the page open twice, a sync pull): reload S in place, since the
+     reward layer and the games hold this object, and redraw; bad JSON keeps the current store */
+  const reload=v=>{if(!v||typeof v!=='object'||Array.isArray(v))return;
+    Object.keys(S).forEach(k=>delete S[k]);Object.keys(v).forEach(k=>{if(k!=='__proto__')S[k]=v[k]});render()};
+  if(NS)NS.watch(KEY,()=>{const v=NS.load(KEY);if(v)reload(v)});
+  else window.addEventListener('storage',e=>{if(e.key!==KEY)return;let v;try{v=JSON.parse(e.newValue||'{}')}catch(err){return}reload(v)});
   /* row value: recent accuracy from the reward layer when loaded, else lifetime ok/n */
   const pct=r=>{const s=S[r[0]];if(window.Rewards)return Rewards.rowValue(s,r[2]);if(!s)return null;if(r[2]==='hit')return s.n?s.ok/s.n:null;return s.total?(s.list||[]).length/s.total:null};
   const col=p=>p>=.8?'var(--ok)':p>=.5?'#e0b02f':'var(--bad)';

@@ -16,13 +16,22 @@ Third-party code served from this site, never from a CDN (a children's site: no 
 | Size | 219859 bytes as committed (219856 as shipped) |
 | Licence | MIT, Copyright (c) 2020 Supabase: `LICENSE-supabase-js` (copied from `package/LICENSE`) |
 
-Used only by `engine/sync.js`, which loads it at run time when a Supabase session exists on the device or the parent
-signs in from the hub parent area, and only when `sync-config.js` holds a project URL and key. No page has a script tag
-for it. Client options in use: `db.schema`, `auth.persistSession`, `auth.autoRefreshToken`, `auth.detectSessionInUrl`,
-`auth.storageKey`, `auth.signInWithPassword`, `auth.getSession`, `auth.onAuthStateChange`, `auth.signOut({ scope: 'local' })`,
-`from().select().eq().gt().in().limit()`, `from().insert(rows).select()` and `from().update(values).eq().select()` (the
-conditional push: an `updated_at` filter, zero rows back meaning a conflict). Check them against the release
-notes before an update.
+Loaded at run time only, never by a script tag, and only when `sync-config.js` holds a project URL and key:
+
+- by `engine/auth.js` (round 4, `NoosAuth.client()`, one client per page): when a call needs the client, that is when the
+  page shell or a page finds a Supabase session on the device, or the parent submits the sign-in form or another account
+  action. The page shell loads `engine/auth.js` only when no content key kept on the device opens the page, so a page
+  opened with a kept key loads neither file;
+- by `engine/sync.js` (round 2 and 3 code, until W4 of round 4 makes it take the client from `NoosAuth.client()`): when a
+  session exists or the parent signs in from the hub parent area.
+
+Client options and calls in use: `db.schema`, `auth.persistSession`, `auth.autoRefreshToken`, `auth.detectSessionInUrl`,
+`auth.storageKey`, `auth.storage` (the remember-me adapter of `engine/auth.js`), `auth.signInWithPassword`,
+`auth.getSession`, `auth.onAuthStateChange`, `auth.signOut({ scope: 'local' })`, `auth.verifyOtp({ token_hash, type })`,
+`auth.updateUser({ password, current_password })`, `auth.resetPasswordForEmail(email, { redirectTo })`, `rpc()`,
+`functions.invoke()` (an HTTP error's `context` read as the Response), `from().select().eq().gt().in().limit()`,
+`from().insert(rows).select()` and `from().update(values).eq().select()` (the conditional push: an `updated_at` filter, zero
+rows back meaning a conflict). Check them against the release notes before an update.
 
 ## Updating
 

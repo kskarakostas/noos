@@ -83,6 +83,35 @@ body.hub{margin:0;font-family:var(--font);color:var(--ink);line-height:1.4;backg
 .hub-streak.zero{color:var(--cover-text)}
 .hub-stars{background:var(--star);color:var(--ink)}
 .hub-title{font:var(--fw-bold) var(--fs-title) var(--font);color:var(--white)}
+/* round 4 (W7): a family's child in the top bar (mockup 05): the chip with the avatar (engine/avatar.js) and the name, the
+   list with its small heading and per child the avatar, the name and the class; «Ποιος παίζει;» as a button while no
+   child is chosen (only after «Για τον γονιό» of the question) */
+.hub-whob.fam{height:var(--chip-h);padding:0 var(--sp-3) 0 var(--sp-1);border-radius:var(--r-pill);font-size:var(--fs-heading-sm)}
+.hub-whoask{padding:0 var(--sp-4)}
+.hub-whomenu.fam{width:var(--menu-w);max-width:calc(100vw - 2 * var(--sp-3));padding:var(--sp-2);border-radius:var(--r-card)}
+.hub-whoh{margin:0;padding:var(--sp-1) var(--sp-2-5);font:var(--fw-semi) var(--fs-small-min)/1.3 var(--font);color:var(--mute)}
+.hub-whomenu.fam .hub-whoo{min-height:var(--option-h);border-radius:var(--r-tile)}
+.hub-whon{flex:1;min-width:0;display:flex;flex-direction:column}
+.hub-whon b{font:var(--fw-bold) var(--fs-body)/1.2 var(--font);overflow-wrap:anywhere}
+.hub-whon small{font:var(--fw-semi) var(--fs-small)/1.3 var(--font);color:var(--mute)}
+/* «Ποιος παίζει;» (mockup 04) covers the hub: the cover with the ink spine on the left, the owl, the label, one card per
+   child, the hint, «Για τον γονιό» at the foot; one screen without scrolling from 360x740 up. Column width: two menu
+   widths (no token of its own) */
+body.hub.hub-pickon{padding:0}
+body.hub-pickon>:not(#hubPick):not(.hub-dlg){display:none !important}   /* W8: the PIN dialog of «Για τον γονιό» shows over it */
+.hub-pick{min-height:100vh;min-height:100dvh;display:flex;background:var(--cover);border-left:var(--cover-spine-w) solid var(--ink)}
+.hub-pickin{flex:1;min-width:0;max-width:var(--col-sheet);margin:0 auto;display:flex;flex-direction:column;align-items:center;gap:var(--sp-5);padding:var(--sp-5) var(--sp-4) var(--sp-4)}
+.hub-pickowl{display:flex}
+.hub-picklab{align-self:stretch;background:var(--white);border-radius:var(--r-label);border-top:var(--label-rule);border-bottom:var(--label-rule);padding:var(--sp-3-5) var(--sp-4);text-align:center}
+.hub-picklab h1{margin:0;font:var(--fw-bold) var(--fs-display)/1.2 var(--font);color:var(--ink)}
+.hub-picklab h1:focus{outline:none}   /* focused by script on arrival (as accept.css), not a control */
+.hub-pickkids{align-self:stretch;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-3)}
+.hub-pickkid{min-width:0;display:flex;flex-direction:column;align-items:center;gap:var(--sp-2-5);padding:var(--sp-4-5) var(--sp-2) var(--sp-4);background:var(--white);border:var(--outline);border-radius:var(--r-card);font:inherit;color:var(--ink);cursor:pointer}
+.hub-pickn{max-width:100%;font:var(--fw-bold) var(--fs-name)/1.1 var(--font);overflow-wrap:anywhere;text-align:center}
+.hub-pickg{font:var(--fw-semi) var(--fs-label)/1.3 var(--font);color:var(--mute)}
+.hub-pickhint{margin:0;font:var(--fw-semi) var(--fs-body-sm)/1.4 var(--font);color:var(--cover-text);text-align:center}
+.hub-pickpar{margin-top:auto;min-height:var(--tap);display:inline-flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-4-5);background:transparent;color:var(--white);border:var(--line-w) solid var(--white);border-radius:var(--r-pill);font:var(--fw-bold) var(--fs-body-sm) var(--font);cursor:pointer}
+.hub-pick :focus-visible{outline-color:var(--star)}
 
 /* tabs: a bottom bar below 1100 px (68 px, icon and label, the active item tinted with a 4 px top border), a rail above */
 .hub-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--white);border-top:var(--outline);padding-bottom:env(safe-area-inset-bottom)}
@@ -410,6 +439,86 @@ a.rw-week-a:hover{border-color:var(--ink)}
 .rw-spch{font-size:12px;font-weight:600;color:var(--mute)}
 .rw-spnow b{font-size:15px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* Round 4 (W8): the parent area of a family (mockups 06, 07; brief 10.6, 10.7). Tokens only; 2 px ink outlines, no shadow.
+   .hub-dlg     the one full-screen dialog (the PIN, «Ξέχασα το PIN», a new PIN, the child sheets, «Άλλαξε κωδικό»): the
+                cover top bar with «Πίσω» and the label, then one scrolling column (two menu widths at most, as
+                «Ποιος παίζει;»); the PIN step fits 360x740 without scrolling (engine/pin.css)
+   .rw-chips    the child chips; .rw-kids «Τα παιδιά μου»; .rw-acbtns, .rw-admin the account card */
+body.hub.hub-dlgon{overflow:hidden}
+.hub-dlg{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background-color:var(--paper);background-image:var(--paper-grid);
+  background-size:var(--grid-size) var(--grid-size);font-family:var(--font);color:var(--ink)}
+.hub-dlg *,.hub-dlg *::before,.hub-dlg *::after{box-sizing:border-box}
+.hub-dlg :is(button,a[href],input,[role="radio"]):focus-visible{outline:var(--focus-w) solid var(--cover);outline-offset:var(--focus-off)}
+.hub-dlgtop{flex:none;height:var(--bar-h);padding:var(--sp-2) var(--sp-3);background:var(--cover)}
+.hub-dlgtopin{display:flex;align-items:center;gap:var(--sp-2-5);height:100%;max-width:var(--col-sheet);margin:0 auto}
+.hub-dlgback{display:flex;align-items:center;justify-content:center;flex:none;width:var(--tap);height:var(--tap);margin:0;padding:0;border:0;
+  border-radius:var(--r-tile);background:var(--cover-btn);color:var(--white);cursor:pointer}
+.hub-dlg .hub-dlgtop .hub-dlgback:focus-visible{outline-color:var(--star)}   /* W11: above the :is() rule's a[href] weight, so the ring shows on the cover */
+.hub-dlglab{flex:1;min-width:0;height:calc(var(--bar-h) - var(--sp-4));display:flex;flex-direction:column;justify-content:center;padding:0 var(--sp-3);
+  background:var(--white);border-radius:var(--r-label);border-top:var(--label-rule);border-bottom:var(--label-rule)}
+.hub-dlgctx,.hub-dlgt{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hub-dlgctx{font-size:var(--fs-context);font-weight:var(--fw-semi);color:var(--mute);line-height:1.3}
+.hub-dlgt{font-size:var(--fs-title);font-weight:var(--fw-bold);line-height:1.15}
+.hub-dlgt:focus{outline:none}   /* focused by script on arrival, not a control */
+.hub-dlgmain{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch}
+.hub-dlgcol{display:flex;flex-direction:column;gap:var(--sp-3);max-width:var(--col-sheet);margin:0 auto;padding:var(--sp-4) var(--pad-screen) var(--sp-5)}
+.hub-dlgpad{padding-top:var(--sp-2)}
+.hub-dlgtext{margin:0;font-size:var(--fs-body);font-weight:var(--fw-semi);line-height:1.4;background:var(--paper)}
+.hub-dlgerr{margin:0;padding:var(--sp-2-5) var(--sp-3);border-radius:var(--r-input);background:var(--rule-soft);color:var(--rule-text);
+  font-size:var(--fs-body-sm);font-weight:var(--fw-bold);line-height:1.35}
+.hub-dlgerr:empty{display:none}
+.hub-dlgform{display:flex;flex-direction:column;gap:var(--sp-3);margin:0;padding:var(--sp-3-5);background:var(--white);border:var(--outline);border-radius:var(--r-card)}
+.hub-dlgfield{display:flex;flex-direction:column;gap:var(--sp-1-5);min-width:0}
+.hub-dlgfield>label,.hub-dlglbl{margin:0;font-size:var(--fs-label);font-weight:var(--fw-bold)}
+.hub-dlg input[type=text],.hub-dlg input[type=email],.hub-dlg input[type=password]{display:block;width:100%;height:var(--input-h);margin:0;
+  padding:0 var(--sp-3-5);border:var(--outline);border-radius:var(--r-input);background:var(--white);color:var(--ink);font:var(--fw-semi) var(--fs-input)/1.2 var(--font)}
+.hub-dlg input[aria-invalid="true"]{border-color:var(--rule-text)}
+.hub-pw{position:relative}
+.hub-pw input{padding-right:calc(var(--tap) + var(--sp-3))}
+.hub-eye{position:absolute;right:var(--sp-1);top:calc((var(--input-h) - var(--tap)) / 2);display:flex;align-items:center;justify-content:center;
+  width:var(--tap);height:var(--tap);margin:0;padding:0;border:0;border-radius:var(--r-input-sm);background:transparent;color:var(--ink);cursor:pointer}
+.hub-eye[aria-pressed="true"]{background:var(--cover-soft);color:var(--cover)}
+.hub-dlghint{margin:0;font-size:var(--fs-small);font-weight:var(--fw-semi);color:var(--mute);line-height:1.35}
+.hub-dlglock{display:flex;align-items:center;gap:var(--sp-1-5);margin:0;min-height:var(--tap);padding:0 var(--sp-3);border-radius:var(--r-input);
+  background:var(--locked-fill);font-size:var(--fs-body);font-weight:var(--fw-bold)}
+.hub-dlghero{min-width:0}
+.hub-seg{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;min-height:var(--btn-h-sm);border:var(--outline);border-radius:var(--r-tile);overflow:hidden;background:var(--white)}
+.hub-seg button{min-height:var(--tap);margin:0;padding:var(--sp-1) var(--sp-2);border:0;background:var(--white);color:var(--ink);font:var(--fw-semi) var(--fs-body)/1.2 var(--font);cursor:pointer}
+.hub-seg button+button{border-left:var(--outline)}
+.hub-seg button[aria-pressed="true"]{background:var(--ink);color:var(--white);font-weight:var(--fw-bold)}
+.hub-dlg .hub-seg button:focus-visible{outline-offset:calc(0px - var(--focus-w) - var(--focus-off))}
+.hub-dlg .hub-seg button[aria-pressed="true"]:focus-visible{outline-color:var(--white)}   /* W11: the ring inside the chosen (ink) button */
+.hub-dlgprimary{display:block;width:100%;height:var(--btn-h);margin:0;border:0;border-radius:var(--r-button);background:var(--btn-bg);color:var(--btn-fg);
+  font:var(--btn-font);cursor:pointer}
+.hub-dlgprimary[aria-disabled="true"]{opacity:.6;cursor:progress}
+.rw-gatepin{padding:var(--sp-2) var(--sp-4-5) var(--sp-2) var(--sp-4)}
+.rw-sec{gap:var(--sp-2-5)}
+.rw-sec[hidden]{display:none}
+.rw-chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2-5)}
+.rw-chips[hidden]{display:none}
+.rw-chip{display:flex;align-items:center;gap:var(--sp-2);min-width:0;height:var(--chip-h-lg);margin:0;padding:0 var(--sp-3) 0 var(--sp-1);border:var(--outline);
+  border-radius:var(--r-pill);background:var(--white);color:var(--ink);font:var(--fw-bold) var(--fs-body)/1.2 var(--font);cursor:pointer}
+.rw-chip>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rw-chip[aria-pressed="true"]{background:var(--ink);color:var(--white)}
+.rw-kids{gap:var(--sp-1-5)}
+.rw-kid{display:flex;align-items:center;gap:var(--sp-3);min-height:var(--btn-h)}
+.rw-kid+.rw-kid{padding-top:var(--sp-1-5);border-top:var(--line-w) solid var(--grid)}
+.rw-kidav{display:flex;flex:none}
+.rw-kidt{display:flex;flex-direction:column;flex:1;min-width:0}
+.rw-kidn{font-size:var(--fs-heading);font-weight:var(--fw-bold);overflow-wrap:anywhere}
+.rw-kidc{display:flex;align-items:center;gap:var(--sp-1);font-size:var(--fs-label);font-weight:var(--fw-semi);color:var(--mute)}
+.rw-kidadd{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);min-height:var(--btn-h);margin-top:var(--sp-1-5);padding:0 var(--sp-3);
+  border:var(--line-w) dashed var(--locked);border-radius:var(--r-button);background:var(--locked-fill);color:var(--ink);font:var(--fw-bold) var(--fs-body)/1.2 var(--font);cursor:pointer}
+.rw-acmail{display:flex;align-items:center;gap:var(--sp-2);margin:0;font-size:var(--fs-body);font-weight:var(--fw-semi);overflow-wrap:anywhere}
+.rw-acmail svg{flex:none}
+.rw-acbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--sp-2-5)}
+.rw-acbtns .rw-pbtn,.rw-acout{min-width:0;min-height:var(--btn-h-sm)}
+.rw-acout{display:block;width:100%}   /* full width under the two, as mockup 07 */
+.rw-admin{display:flex;align-items:center;gap:var(--sp-2);min-height:var(--btn-h-sm);padding:0 var(--sp-3);border:var(--outline);border-radius:var(--r-button);
+  background:var(--white);color:var(--ink);font:var(--fw-bold) var(--fs-body)/1.2 var(--font);text-decoration:none}
+.hub a.rw-admin{color:var(--ink)}
+.rw-admin span{flex:1}
+
 /* the rail at 1100 px and wider (D4): the mark and the four tabs in the cover colour; no bottom bar */
 @media (min-width:1100px){
   body.hub{padding-bottom:0;padding-left:var(--rail-w)}
@@ -509,3 +618,24 @@ a.rw-week-a:hover{border-color:var(--ink)}
   .rw-boss-face.hit,.owl.rw-art-on .is-cheer,.rw-heart.lost{animation:none}
   .rw-boss-hpfill{transition:none}
 }
+/* round 4 (W4, F1): the device line of a page whose saves are refused (engine/rewards.js): under the top bar, never
+   catching a tap meant for a control under it */
+#rwStoreLine{position:fixed;top:var(--bar-h);left:0;right:0;z-index:60;margin:0;padding:var(--sp-2) var(--pad-screen);
+  background:var(--st-bad-bg);color:var(--st-bad-fg);border-bottom:var(--outline);font:var(--fw-semi) var(--fs-body-sm)/1.4 var(--font);pointer-events:none}
+/* round 4 (W7, record 10.5): a chapter page refused by the child guard (engine/engine.js, engine/rewards-ui.js guard):
+   «Ποιος παίζει;» or «Αυτό το κεφάλαιο είναι της ...», names-only buttons and «Στα τετράδια». It covers the page: nothing
+   else is shown or reachable (the page's own markup stays in the DOM for its scripts) */
+body.pg-guard>:not(#pgGuard){display:none !important}
+#pgGuard,#pgGuard *{box-sizing:border-box}
+#pgGuard{min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:var(--sp-5) var(--pad-screen);
+  background:var(--cover);border-left:var(--cover-spine-w) solid var(--ink);font-family:var(--font);color:var(--ink)}
+.pg-gbox{width:100%;max-width:var(--col-notice);display:flex;flex-direction:column;align-items:stretch;gap:var(--sp-4)}
+.pg-gowl{display:flex;justify-content:center}
+.pg-glab{background:var(--white);border-radius:var(--r-label);border-top:var(--label-rule);border-bottom:var(--label-rule);padding:var(--sp-3-5) var(--sp-4);text-align:center}
+.pg-glab h1{margin:0;font:var(--fw-bold) var(--fs-heading-lg)/1.3 var(--font);color:var(--ink)}
+.pg-gkid{min-height:var(--btn-h);padding:var(--sp-2) var(--sp-4);background:var(--white);color:var(--ink);border:var(--outline);border-radius:var(--r-button);
+  font:var(--fw-bold) var(--fs-body)/1.3 var(--font);cursor:pointer;overflow-wrap:anywhere}
+.pg-ghub{align-self:center;min-height:var(--tap);display:inline-flex;align-items:center;gap:var(--sp-2);padding:0 var(--sp-4-5);color:var(--white);
+  border:var(--line-w) solid var(--white);border-radius:var(--r-pill);font:var(--fw-bold) var(--fs-body-sm) var(--font);text-decoration:none}
+#pgGuard :is(button,a):focus-visible{outline:var(--focus-w) solid var(--star);outline-offset:var(--focus-off)}
+#pgGuard h1:focus{outline:none}   /* focused by script on arrival, not a control */

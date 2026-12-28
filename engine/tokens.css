@@ -38,8 +38,6 @@
   --cover-mathimatika:#1E4DB7;
   --cover-istoria:#6B3FA0;
   --cover-geografia:#0F766E;
-  --fs-heading-lg:20px; --fs-label:14px; --sp-1-5:6px; --star-text:#B8860B;   /* as on main (round 4): used by the Γ΄ Ιστορία pages */
-  --chip-h:48px; --r-pill:999px; --sp-2-5:10px;   /* as on main (round 4): used by the Ε΄ Ιστορία pages of κεφ. 14 and 16 */
 
   /* type (4.2): one family, three weights */
   --font:Commissioner,system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -80,4 +78,66 @@
   /* the one primary button style (decision R2-3) */
   --btn-h:56px; --btn-bg:var(--ink); --btn-fg:var(--white);
   --btn-font:var(--fw-bold) var(--fs-button)/1.2 var(--font);
+
+  /* round 4 (W10, record AD50): the values of the round 4 mockups (docs/design/round4/mockups) and of the screens
+     built from the same components (password and set-PIN steps, expired link, edit-child sheet, admin dialogs, empty
+     states). Mockup numbers in brackets. */
+  /* colour */
+  --cover-btn:rgba(255,255,255,.16);   /* a control sitting on the cover: the back button of every header [01 to 08] */
+  --cover-muted:#738CCB;    /* the previous week's bars of «Γύροι ανά ημέρα» and their legend square [08]; 3.31:1 on white (W11: was #8FA6DB, 2.43:1) */
+  --star-text:#B8860B;      /* a star drawn on white (stars column of the families table) [08]; 3.25:1 on white */
+  --avatar-bg:var(--cover-soft);   /* behind an avatar picture: the art kit's background colour */
+  /* status pills [08]: sent; accepted; expired and revoked; not sent */
+  --st-sent-bg:var(--cover-soft); --st-sent-fg:var(--cover);
+  --st-ok-bg:var(--ok-soft); --st-ok-fg:var(--ok-text);
+  --st-off-bg:var(--locked-fill); --st-off-fg:var(--mute);
+  --st-bad-bg:var(--rule-soft); --st-bad-fg:var(--rule-text);
+  /* type */
+  --fs-label:14px;          /* field labels, the line under a name, small buttons [01, 02, 03, 07, 08] */
+  --fs-input:17px;          /* text typed in a field [01, 02] */
+  --fs-heading-lg:20px;     /* section heading of the admin page [08] */
+  --fs-name:24px;           /* a child's name on the «Ποιος παίζει;» card [04] */
+  --fs-display:28px;        /* «Ποιος παίζει;», the keypad digits [04, 06] */
+  --fs-stat:30px;           /* the number of an admin tile [08] */
+  --fs-brand:34px;          /* «noos» on the sign-in card [01] */
+  /* spacing and radii: half steps of the scale above */
+  --sp-1-5:6px; --sp-2-5:10px; --sp-3-5:14px; --sp-4-5:20px;
+  --r-pill:999px;           /* chips, pills, the «Για τον γονιό» button [04, 05, 07, 08] */
+  --r-input-sm:10px;        /* the date field [07] */
+  --r-bar:4px;              /* step bar, progress bar and chart bars [02, 08] */
+  --r-day:3px;              /* the day squares and legend squares [08] */
+  --focus-w:3px; --focus-off:2px;   /* the focus ring (CLAUDE.md, Accessibility) */
+  --sel-w:4px; --sel-off:2px;       /* the ring around the chosen avatar [02] */
+  /* component sizes */
+  --cover-spine-w:14px;     /* the ink spine of the sign-in and «Ποιος παίζει;» covers [01, 04] */
+  --input-h:52px;           /* text field [01, 02] */
+  --input-h-sm:48px;        /* text field in a row of the admin page [08] */
+  --btn-h-sm:48px;          /* secondary button: «Πίσω», the account buttons, «Στείλε πρόσκληση» [03, 07, 08] */
+  --chip-h:48px;            /* the child chip in the top bar [05] */
+  --chip-h-lg:52px;         /* the child chips of the parent area [07] */
+  --pill-h:28px;            /* status pill [08] */
+  --menu-w:268px;           /* the «Ποιος παίζει;» menu of the child switch [05] */
+  --stripe-w:10px;          /* the subject stripe of a pace card and a content row [07, 08] */
+  --av-xs:36px;             /* avatar: families table [08] */
+  --av-sm:40px;             /* avatar: top bar chip, switch menu, child chips [05, 07] */
+  --av-md:48px;             /* avatar: rows of «Τα παιδιά σου», «Τα παιδιά μου» [03, 07] */
+  --av-pick:68px;           /* avatar: an option of the picker [02] */
+  --av-pick-hit:72px;       /* the picker option's button around it [02] */
+  --av-lg:112px;            /* avatar: the «Ποιος παίζει;» card [04] */
+  --pin-disc:64px;          /* the round badge above the keypad [06] */
+  --pin-dot:22px; --pin-dot-gap:18px;   /* the four PIN dots [06] */
+  --key-h:68px;             /* a keypad key [06] */
+  --day-sq:12px; --day-gap:3px;         /* the last 7 days as squares [08] */
+  --chart-h:190px; --chart-bar-max:36px;   /* «Γύροι ανά ημέρα» [08] */
+  --page-max:1240px;        /* admin page content width [08] */
+  --stat-min:190px;         /* an admin tile's smallest width [08] */
+  --panel-min:340px;        /* an admin panel's smallest width [08] */
+  --table-min:920px;        /* the families table scrolls sideways below this [08] */
+  /* round 4 (W11, ruling R11-1): widths and the backdrop the builders defined locally or as literals */
+  --col-form:520px;         /* the one column of accept.html (W6, was --ac-col) [02, 03] */
+  --col-sheet:536px;        /* «Ποιος παίζει;» and the full-screen dialogs of the hub (W7, W8, was 2 x --menu-w) [04, 06] */
+  --col-notice:402px;       /* the box of the chapter guard notice (W7, was 1.5 x --menu-w) */
+  --keypad-w:360px;         /* the PIN keypad's column [06] */
+  --dlg-w:440px;            /* an admin dialog and the admin status line (W9, was --ad-dlg) [08] */
+  --scrim:color-mix(in srgb,var(--ink) 45%,transparent);   /* behind a modal dialog of the admin page (W9) */
 }

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta name="robots" content="noindex,nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>noos</title>
+<meta name="theme-color" content="#1E4DB7">
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="engine/tokens.css?v=2efc7b7b62">
+<script src="engine/icons.js?v=2efc7b7b62"></script>
+<link rel="stylesheet" href="engine/avatar.css?v=2efc7b7b62">
+<link rel="stylesheet" href="engine/pin.css?v=2efc7b7b62">
+<link rel="stylesheet" href="engine/accept.css?v=2efc7b7b62">
+</head>
+<body class="ac">
+<!-- The invitation page (round 4, record 3.2 to 3.6). Published in clear: no school content, only site files. -->
+<header class="ac-top">
+  <div class="ac-top-in">
+    <button type="button" class="ac-back" id="acBack" aria-label="Πίσω" hidden><span data-icon="back"></span></button>
+    <div class="ac-label"><p class="ac-ctx" id="acCtx">noos</p><h1 class="ac-title" id="acTitle" tabindex="-1">Μια στιγμή…</h1></div>
+  </div>
+</header>
+<main class="ac-main" id="acMain">
+  <div class="ac-col" id="acBody"><p class="ac-wait" role="status">Μια στιγμή…</p>
+    <noscript><p class="ac-text">Η σελίδα χρειάζεται JavaScript.</p></noscript></div>
+</main>
+<div class="ac-actions" id="acActions" hidden></div>
+<script>document.querySelectorAll('[data-icon]').forEach(function(e){e.outerHTML=Icons.svg(e.getAttribute('data-icon'),{size:24})})</script>
+<script src="sync-config.js?v=2efc7b7b62"></script>
+<script src="engine/auth.js?v=2efc7b7b62"></script>
+<script src="engine/store.js?v=2efc7b7b62"></script>
+<script src="engine/avatars.js?v=2efc7b7b62"></script>
+<script src="engine/avatar.js?v=2efc7b7b62"></script>
+<script src="engine/pin.js?v=2efc7b7b62"></script>
+<script src="engine/accept.js?v=2efc7b7b62"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+/* avatar.css: the avatar component of engine/avatar.js (round 4 brief, section 12; record section 11). Tokens only.
+   .av        the round frame with the 2 px ink outline; its size is --av (set inline by Avatar.html from a --av-* token
+              or a px number). Holds the initial (.av-ini) and, when the picture exists, the picture (.av-img) over it.
+   .av-ph     no picture: the initial in white on the cover colour.
+   .av-pick   the picker: a grid of 72 px round buttons (.av-opt) with a 68 px avatar each; the chosen one carries a 4 px
+              cover ring 2 px off the button (mockup 02); the focus ring is ink, outside it, so both show at once.
+   .av-pick-now  the chosen hero's name in words, only while the options are placeholders. */
+
+.av{--av:var(--av-md);position:relative;flex:none;display:inline-flex;align-items:center;justify-content:center;
+  box-sizing:border-box;width:var(--av);height:var(--av);border-radius:50%;border:var(--outline);overflow:hidden;
+  background:var(--cover);color:var(--white);font:var(--fw-bold) calc(var(--av) * .44)/1 var(--font);vertical-align:middle;
+  -webkit-user-select:none;user-select:none}
+.av-img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:var(--avatar-bg)}
+.av-ini{display:block;line-height:1}
+
+.av-pick{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--av-pick-hit),1fr));gap:var(--sp-2-5) var(--sp-1);
+  justify-items:center;padding:var(--sel-w) 0}
+.av-pick .av-opt{position:relative;display:flex;align-items:center;justify-content:center;width:var(--av-pick-hit);
+  height:var(--av-pick-hit);margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font:inherit;
+  cursor:pointer;-webkit-tap-highlight-color:transparent}
+.av-pick .av-opt[aria-checked="true"]::after{content:"";position:absolute;inset:calc(0px - var(--sel-off) - var(--sel-w));
+  border:var(--sel-w) solid var(--cover);border-radius:50%;pointer-events:none}
+.av-pick .av-opt[role="radio"]:focus-visible{outline:var(--focus-w) solid var(--ink);
+  outline-offset:calc(var(--sel-off) + var(--sel-w) + var(--focus-off))}
+.av-pick-none{display:flex}
+.av-pick-now{margin:var(--sp-2) 0 0;font:var(--fw-semi) var(--fs-small)/1.3 var(--font);color:var(--mute);text-align:center}
